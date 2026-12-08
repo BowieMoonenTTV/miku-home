@@ -270,7 +270,7 @@ window.__miku = { handle, localVoices, engineName, get avatar() { return avatar;
 // and not when the address says ?screenreader=1 (that default is used, but never saved).
 {
   const firstRun = setupFirstRun({
-    dialog: $("sr-ask"), yesButton: $("sr-ask-yes"), noButton: $("sr-ask-no"),
+    dialog: $("sr-ask"), yesButton: $("sr-ask-yes"), noButton: $("sr-ask-no"), laterButton: $("sr-ask-later"),
     prefs, savePrefs,
     // The page's live region sits behind the modal (inert), so the question uses its own
     // polite live region inside the dialog. After it closes, the page's live region is used.

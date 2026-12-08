@@ -432,14 +432,16 @@ check("no console errors", consoleErrors.filter((e) => !/^Failed to load resourc
   await pg.keyboard.press("Tab");
   const t1 = await active(pg);
   await pg.keyboard.press("Tab");
-  check("first run: Tab stays inside the dialog", t1 === "sr-ask-no" && (await active(pg)) === "sr-ask-yes", `${t1}`);
+  const t2 = await active(pg);
+  await pg.keyboard.press("Tab");
+  check("first run: Tab stays inside the dialog and cycles Yes, No, Decide later, Yes", t1 === "sr-ask-no" && t2 === "sr-ask-later" && (await active(pg)) === "sr-ask-yes", `${t1}, ${t2}, ${await active(pg)}`);
   // axe with the dialog open
   await pg.addScriptTag({ url: base + "vendor/axe-core/axe.min.js" });
   const ax = await pg.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => v.id));
   check("first run: axe with the dialog open: 0 violations", ax.length === 0, ax.join(", ") || "none");
 
   // 2. Yes: saves screen reader mode on, closes, focus returns, only one live-region write for the reply, no app TTS.
-  await pg.keyboard.press("Enter");
+  await pg.click("#sr-ask-yes");
   await pg.waitForFunction(() => !document.getElementById("sr-ask").open);
   let b = await boxes(pg);
   check("first run Yes: setting on and Miku's voice off, saved", b.sr && !b.speak && /"sr":true/.test(await prefsOf(pg)), await prefsOf(pg));
@@ -485,6 +487,26 @@ check("no console errors", consoleErrors.filter((e) => !/^Failed to load resourc
   pg = await open(c3);
   check("after Escape: the question is asked again next launch", await shown(pg));
   await c3.close();
+
+  // 5b. The visible "Decide later" button behaves exactly like Escape.
+  const c3b = await browser.newContext();
+  await c3b.addInitScript(initFake);
+  pg = await open(c3b);
+  const later = await pg.evaluate(() => { const b = document.getElementById("sr-ask-later"); const r = b.getBoundingClientRect(); const cs = getComputedStyle(b);
+    return { text: b.textContent.trim(), inDialog: document.getElementById("sr-ask").contains(b), h: r.height, w: r.width, visible: r.height > 0 && cs.visibility !== "hidden" }; });
+  check("Decide later: a visible word button inside the first-run dialog, at least 48px tall", later.text === "Decide later" && later.inDialog && later.visible && later.h >= 48, JSON.stringify(later));
+  await pg.keyboard.press("Tab"); await pg.keyboard.press("Tab");
+  check("Decide later: reachable by Tab (third button in the dialog)", (await active(pg)) === "sr-ask-later", await active(pg));
+  await pg.keyboard.press("Enter");
+  await pg.waitForFunction(() => !document.getElementById("sr-ask").open);
+  await pg.waitForFunction(() => /No answer saved/.test(document.getElementById("reply-live").textContent), null, { timeout: 3000 }).catch(() => {});
+  check("Decide later closes the question", !(await shown(pg)));
+  check("Decide later saves nothing", !/"sr"|"speak"/.test(await prefsOf(pg)), await prefsOf(pg));
+  check("Decide later: focus returns to the page", await pg.evaluate(() => !document.getElementById("sr-ask").contains(document.activeElement)));
+  check("Decide later: says that Miku will ask again", (await liveWrites(pg, /No answer saved. Miku will ask again/)) >= 1);
+  pg = await open(c3b);
+  check("after Decide later: the question is asked again next launch", await shown(pg));
+  await c3b.close();
 
   // 6. ?screenreader=1 skips the question, turns the setting on, and saves nothing.
   const c4 = await browser.newContext();

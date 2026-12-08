@@ -20,14 +20,19 @@ export function firstRunChoice(answer) {
 }
 
 export const FIRST_RUN_ANNOUNCEMENT =
-  "Do you use a screen reader? Choose Yes or No. You can change this later in Settings. Press Escape to decide later.";
+  "Do you use a screen reader? Choose Yes or No. You can change this later in Settings. Press \"Decide later\" or Escape to decide later.";
 
 // Wires up the dialog. `onAnswer(answer, saved)` runs after Yes or No with the saved values;
 // `announce(text)` writes to the screen reader live region.
-export function setupFirstRun({ dialog, yesButton, noButton, prefs, savePrefs, announce, onAnswer }) {
+export function setupFirstRun({ dialog, yesButton, noButton, laterButton, prefs, savePrefs, announce, onAnswer }) {
   let returnFocus = null;
   const isOpen = () => dialog.open;
-  const focusables = () => [yesButton, noButton];
+  const focusables = () => [yesButton, noButton, laterButton].filter(Boolean);
+  // Same as Escape: decide later, save nothing, ask again next launch.
+  function decideLater() {
+    close();
+    announce("No answer saved. Miku will ask again next time you open the app.");
+  }
   function close() {
     dialog.close();
     // Focus back where it was, or the typing box if that place is gone.
@@ -56,9 +61,9 @@ export function setupFirstRun({ dialog, yesButton, noButton, prefs, savePrefs, a
   // Escape on a native modal dialog fires "cancel"; decide later, save nothing, tell the user.
   dialog.addEventListener("cancel", (e) => {
     e.preventDefault();
-    close();
-    announce("No answer saved. Miku will ask again next time you open the app.");
+    decideLater();
   });
+  if (laterButton) laterButton.addEventListener("click", decideLater);
 
   yesButton.addEventListener("click", () => answer("yes"));
   noButton.addEventListener("click", () => answer("no"));
