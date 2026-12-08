@@ -119,3 +119,120 @@ test("vercel.json: security headers on every file, same as server/server.js", ()
   assert.equal(vercelHeader("/(.*)", "X-Frame-Options"), "DENY");
   assert.equal(vercelHeader("/sw.js", "Cache-Control"), "no-cache");
 });
+
+// ---- Home Assistant client (app/js/ha.js), mocked fetch, no network ----
+import { createHaClient, haSettings, normaliseUrl, baseFor, redact, haErrorText, describeConversation, HaError, DEFAULT_TTS } from "../app/js/ha.js";
+const fakeFetch = (handler) => { const calls = []; const f = async (url, opts) => { calls.push({ url, ...opts }); return handler(url, opts); }; f.calls = calls; return f; };
+const reply = (status, body, headers = {}) => ({ status, ok: status >= 200 && status < 300, headers: { get: (k) => headers[k.toLowerCase()] ?? null },
+  json: async () => body, blob: async () => ({ size: 3, type: "audio/wav" }) });
+test("HA settings: off by default, proxy by default, safe values only", () => {
+  const s = haSettings({});
+  assert.equal(s.enabled, false); assert.equal(s.via, "proxy"); assert.equal(s.output, "device"); assert.equal(s.tts, DEFAULT_TTS);
+  assert.equal(haSettings({ ha: { enabled: "yes", via: "x", output: "loud", tts: "tts.bad name" } }).enabled, false);
+  assert.equal(haSettings({}, { haUrl: "https://ha.example.ts.net" }).url, "https://ha.example.ts.net");
+});
+test("HA address: http(s) only, no passwords in the address, trailing slash added", () => {
+  assert.equal(normaliseUrl("https://ha.example.ts.net"), "https://ha.example.ts.net/");
+  assert.equal(normaliseUrl("homeassistant.local:8123"), "http://homeassistant.local:8123/");
+  for (const bad of ["", "javascript:alert(1)", "ftp://x", "https://user:pw@ha.example"]) assert.equal(normaliseUrl(bad), "");
+  assert.equal(baseFor({ via: "proxy" }, "http://127.0.0.1:8080/"), "http://127.0.0.1:8080/ha/");
+  assert.equal(baseFor({ via: "proxy" }, "https://x.github.io/miku-home/"), "https://x.github.io/miku-home/ha/");
+  assert.equal(baseFor({ via: "direct", url: "https://ha.example.ts.net" }, "http://127.0.0.1/"), "https://ha.example.ts.net/");
+});
+test("HA client: conversation/process with bearer token, no cookies, keeps conversation id", async () => {
+  const f = fakeFetch(() => reply(200, { conversation_id: "c1", response: { response_type: "action_done", speech: { plain: { speech: "Turned on the light" } }, data: { success: [{ name: "Kitchen light" }], failed: [] } } }));
+  const c = createHaClient({ base: "http://127.0.0.1:1/ha/", token: "tok-123", fetch: f });
+  const r = await c.converse("turn on the kitchen light", { conversationId: "c0" });
+  const call = f.calls[0];
+  assert.equal(call.url, "http://127.0.0.1:1/ha/api/conversation/process");
+  assert.equal(call.method, "POST"); assert.equal(call.credentials, "omit");
+  assert.equal(call.headers.Authorization, "Bearer tok-123");
+  assert.deepEqual(JSON.parse(call.body), { text: "turn on the kitchen light", language: "en", conversation_id: "c0" });
+  assert.deepEqual(describeConversation(r), { reply: "Turned on the light", note: "Done: Kitchen light.", ok: true, conversationId: "c1" });
+});
+test("HA conversation: errors and failed targets are confirmed, never silent", () => {
+  const e = describeConversation({ response: { response_type: "error", speech: { plain: { speech: "Sorry, I couldn't understand that" } }, data: { code: "no_intent_match" } } });
+  assert.equal(e.ok, false); assert.match(e.note, /couldn't do that \(no intent match\)/);
+  const p = describeConversation({ response: { response_type: "action_done", speech: { plain: { speech: "" } }, data: { success: [{ name: "Lamp" }], failed: [{ name: "Fan" }] } } });
+  assert.equal(p.ok, false); assert.equal(p.note, "Done: Lamp. Failed: Fan."); assert.equal(p.reply, "Home Assistant couldn't do that.");
+  assert.equal(describeConversation({ response: { response_type: "query_answer", speech: { plain: { speech: "It is 20 degrees" } } } }).note, "");
+});
+test("HA client: refuses to send without a token or address", async () => {
+  const f = fakeFetch(() => reply(200, {}));
+  await assert.rejects(createHaClient({ base: "http://h/", token: "", fetch: f }).ping(), (e) => e.kind === "no-token");
+  await assert.rejects(createHaClient({ base: "", token: "t", fetch: f }).ping(), (e) => e.kind === "no-url");
+  assert.equal(f.calls.length, 0);
+});
+test("HA client: errors map to plain spoken text, and the token never appears in them", async () => {
+  const token = "secret-token-abc.def";
+  const cases = [[reply(401, {}), "auth"], [reply(503, {}, { "x-miku-ha-proxy": "not-configured" }), "no-proxy"], [reply(502, {}), "unreachable"], [reply(500, {}), "http"]];
+  for (const [res, kind] of cases) {
+    await assert.rejects(createHaClient({ base: "http://h/", token, fetch: async () => res }).ping(), (e) => e.kind === kind && !e.message.includes(token));
+  }
+  await assert.rejects(createHaClient({ base: "http://h/", token, fetch: async () => { throw new TypeError("Failed to fetch Bearer " + token); } }).ping(),
+    (e) => e.kind === "unreachable" && !e.message.includes(token));
+  for (const k of ["auth", "no-token", "no-url", "no-proxy", "timeout", "unreachable", "not-found", "http"]) {
+    const t = haErrorText(new HaError(k, "x")); assert.ok(t.length > 20 && /\.$/.test(t), k);
+  }
+  assert.equal(redact("Authorization: Bearer abc.def-123 and secret-token-abc.def", token), "Authorization: Bearer [token] and [token]");
+});
+test("HA client: times out with a clear error", async () => {
+  const slow = (url, { signal }) => new Promise((_, rej) => signal.addEventListener("abort", () => rej(Object.assign(new Error("aborted"), { name: "AbortError" }))));
+  await assert.rejects(createHaClient({ base: "http://h/", token: "t", fetch: slow, timeoutMs: 20 }).ping(), (e) => e.kind === "timeout");
+});
+test("HA client: speakers are media players only, sorted by name", async () => {
+  const f = fakeFetch(() => reply(200, [{ entity_id: "light.k", attributes: { friendly_name: "K" } }, { entity_id: "media_player.b", state: "idle", attributes: { friendly_name: "Bedroom" } }, { entity_id: "media_player.a", state: "off", attributes: { friendly_name: "Attic" } }]));
+  assert.deepEqual((await createHaClient({ base: "http://h/", token: "t", fetch: f }).speakers()).map((s) => s.id), ["media_player.a", "media_player.b"]);
+});
+test("HA client: Piper audio via tts_get_url, and say hi on a Cast speaker via tts.speak", async () => {
+  const f = fakeFetch((url) => url.endsWith("tts_get_url") ? reply(200, { url: "http://ha/api/tts_proxy/x.wav", path: "/api/tts_proxy/x.wav" }) : reply(200, []));
+  const c = createHaClient({ base: "http://h/ha/", token: "t", fetch: f });
+  const blob = await c.ttsAudio("Hi Bowie", "tts.piper");
+  assert.equal(blob.type, "audio/wav");
+  assert.deepEqual(JSON.parse(f.calls[0].body), { engine_id: "tts.piper", message: "Hi Bowie", language: "en" });
+  assert.equal(f.calls[1].url, "http://h/ha/api/tts_proxy/x.wav");
+  await c.speakOn("media_player.living_room", "Hi Bowie, it's Miku.");
+  assert.equal(f.calls[2].url, "http://h/ha/api/services/tts/speak");
+  assert.deepEqual(JSON.parse(f.calls[2].body), { entity_id: "tts.piper", media_player_entity_id: "media_player.living_room", message: "Hi Bowie, it's Miku.", language: "en", cache: true });
+  await assert.rejects(c.speakOn("light.kitchen", "x"), (e) => e.kind === "no-speaker");
+});
+
+// ---- Local server Home Assistant relay (server/server.js) against a mock HA on 127.0.0.1 ----
+import { createMikuServer, haTarget } from "../server/server.js";
+import { createMockHa, MOCK_TOKEN } from "./mock-ha.mjs";
+async function withRelay(haUrl, fn) {
+  const srv = createMikuServer({ haUrl }); await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try { return await fn(`http://127.0.0.1:${srv.address().port}`); } finally { srv.close(); }
+}
+test("relay: off unless MIKU_HA_URL is set, and says so", async () => {
+  await withRelay(undefined, async (base) => {
+    const r = await fetch(base + "/ha/api/", { headers: { Authorization: "Bearer x" } });
+    assert.equal(r.status, 503); assert.equal(r.headers.get("x-miku-ha-proxy"), "not-configured");
+  });
+  assert.equal(haTarget("ftp://x"), null); assert.equal(haTarget("http://u:p@h"), null); assert.equal(haTarget("http://ha.local:8123"), "http://ha.local:8123/");
+});
+test("relay: forwards allowlisted Assist and TTS paths with the token, nothing else", async () => {
+  const ha = createMockHa(); const haUrl = await ha.start();
+  try {
+    await withRelay(haUrl, async (base) => {
+      const auth = { Authorization: "Bearer " + MOCK_TOKEN, Cookie: "session=should-not-pass" };
+      assert.equal((await fetch(base + "/ha/api/", { headers: auth })).status, 200);
+      const conv = await fetch(base + "/ha/api/conversation/process", { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify({ text: "turn on the kitchen light" }) });
+      assert.equal((await conv.json()).response.response_type, "action_done");
+      assert.equal((await fetch(base + "/ha/api/tts_proxy/abc.wav")).headers.get("content-type"), "audio/wav");
+      for (const [m, p] of [["GET", "/ha/api/config"], ["POST", "/ha/api/services/lock/unlock"], ["GET", "/ha/api/states/light.kitchen"], ["GET", "/ha/api/states?x=1"], ["GET", "/ha/../api/"], ["DELETE", "/ha/api/states"]]) {
+        assert.equal((await fetch(base + p, { method: m, headers: auth })).status, 404, `${m} ${p} must not be relayed`);
+      }
+      assert.equal((await fetch(base + "/ha/api/states")).status, 401, "no token, no relay");
+      assert.equal((await fetch(base + "/ha/api/", { headers: { ...auth, Origin: "https://evil.example" } })).status, 403, "cross-origin pages are refused");
+      assert.equal((await fetch(base + "/ha/api/", { headers: { Authorization: "Bearer wrong" } })).status, 401);
+    });
+    assert.ok(ha.requests.every((r) => r.cookie === ""), "cookies are never passed on");
+    assert.ok(!ha.requests.some((r) => /config|unlock/.test(r.path)), "blocked paths never reach Home Assistant");
+  } finally { ha.stop(); }
+});
+test("relay: Home Assistant offline gives 502, not a crash", async () => {
+  await withRelay("http://127.0.0.1:9/", async (base) => {
+    assert.equal((await fetch(base + "/ha/api/", { headers: { Authorization: "Bearer x" } })).status, 502);
+  });
+});

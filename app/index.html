@@ -96,14 +96,35 @@
           <li>Escape: stop listening and stop speaking</li>
         </ul>
       </details>
-      <details>
-        <summary>Home Assistant (optional add-on)</summary>
-        <p>Only used when your own Home Assistant address is set in config.js. The token stays in this browser on this device.</p>
-        <label for="ha-token">Home Assistant long-lived access token</label>
-        <div class="typed-row">
-          <input id="ha-token" type="password" autocomplete="new-password">
-          <button id="ha-save" type="button">Save token on this device</button>
+      <details id="ha-settings">
+        <summary>Home Assistant (optional add-on, off by default)</summary>
+        <p class="help">Lets Miku use your own Home Assistant for answers and home controls. Nothing is sent to Home Assistant until you turn it on here. Keep Home Assistant on your home network or Tailscale; never put it on the public internet.</p>
+        <label class="check"><input id="ha-enabled" type="checkbox"> Use my Home Assistant</label>
+        <fieldset class="field">
+          <legend>How Miku reaches Home Assistant</legend>
+          <label class="check"><input id="ha-via-proxy" type="radio" name="ha-via" value="proxy" checked> Through the Miku Home server on this computer or home network (recommended)</label>
+          <label class="check"><input id="ha-via-direct" type="radio" name="ha-via" value="direct"> Directly at the address below</label>
+        </fieldset>
+        <div class="field">
+          <label for="ha-url">Home Assistant address, only for direct</label>
+          <input id="ha-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="ha-url-help ha-url-error">
+          <p id="ha-url-help" class="help">For example https://homeassistant.your-tailnet.ts.net. Direct only works in a copy of Miku Home built to allow that address.</p>
+          <p id="ha-url-error" class="error"></p>
         </div>
+        <div class="field">
+          <label for="ha-token">Home Assistant long-lived access token</label>
+          <input id="ha-token" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="ha-token-help ha-token-saved ha-token-error">
+          <label class="check"><input id="ha-token-show" type="checkbox"> Show token</label>
+          <p id="ha-token-help" class="help">Make one in Home Assistant: open your profile, the Security tab, then Long-lived access tokens. It is saved only in this browser on this device and only sent to your Home Assistant.</p>
+          <p id="ha-token-saved" class="help">No token saved on this device.</p>
+          <p id="ha-token-error" class="error"></p>
+        </div>
+        <div class="row">
+          <button id="ha-save" type="button">Save Home Assistant settings</button>
+          <button id="ha-test" type="button">Test connection</button>
+          <button id="ha-forget" type="button">Forget token</button>
+        </div>
+        <p id="ha-status" role="status"></p>
       </details>
       <details id="crash-view">
         <summary>Error log (stays on this device)</summary>
