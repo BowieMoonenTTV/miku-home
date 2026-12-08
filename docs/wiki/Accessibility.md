@@ -1,9 +1,99 @@
 ---
 title: Accessibility
-last_reviewed: 2026-10-25
-owner: Miku (weekly review)
+last_reviewed: 2026-12-08
 ---
 
 # Accessibility
 
-See the README accessibility statement. Shortcuts: Alt+Shift+S speak, Alt+Shift+T type, Alt+Shift+L last caption, Alt+Shift+R repeat, Escape stop.
+The README states a target of WCAG 2.2 AA. That target is not a finished certification. Automated checks run on every push. Manual checks with a real screen reader, a phone, and a braille display are Not yet verified.
+
+Please [open an accessibility issue](https://github.com/BowieMoonenTTV/miku-home/issues/new/choose) if something is hard to use.
+
+## What the page provides
+
+The source and styles do these things:
+
+- A skip link, "Skip to the conversation", is the first stop when you press Tab. The end-to-end test checks that.
+- A visible focus outline, 4 pixels, on `:focus-visible`.
+- Under forced colours, Speak and other buttons keep a 2 pixel border in the ButtonText colour.
+- Buttons, the text field, the voice list, the speed slider, checkboxes' labels, and disclosure summaries have a minimum size of 48 by 48 pixels. The Speak button is wider: it spans the row and its minimum height is 6rem. The end-to-end test checks that Speak is at least 48 by 48 pixels.
+- The page follows the device colour scheme, dark or light.
+- The font list is the system font, and it names Atkinson Hyperlegible if that font is already installed. The app does not ship or download a font file.
+- Captions stay in a list that is not a live region. Each reply is also placed, once, in a visually hidden element with `role="status"` and `aria-live="polite"`. The announcement is "Miku: " plus the reply.
+- Status text uses `role="status"`.
+- The Speak button's name stays Speak. Listening is exposed with `aria-pressed`.
+- `prefers-reduced-motion` turns off CSS animation. The avatar, if you turn it on, holds still poses instead of moving. The README says nothing flashes.
+- The in-page text says every voice action has a typed equivalent.
+
+## Screen readers
+
+The setting is labelled "Let my screen reader read replies". The help under it says it turns off Miku's own voice so only the screen reader speaks replies, with no double speech. It also says every reply is always sent to the screen reader and braille display once, even with Miku's voice on, and that captions stay visible either way.
+
+The README names Orca, NVDA, VoiceOver, and TalkBack as examples of screen readers this setting is for. The app does not contain a separate driver for any of those products. It uses the live region, labels, and button names above.
+
+When the setting is on, the app stops Miku's voice, unchecks "Speak replies aloud with Miku's voice", and the status says "Your screen reader will read replies. Miku's voice is off." The end-to-end test checks that Miku's voice stays silent and that the reply still appears in the live region and in the captions. The setting is saved and is still on after a reload.
+
+When the setting is turned off, the status says "Your screen reader will no longer read replies." The code still puts every reply in the live region once. With Miku's voice on, a screen reader that speaks can say the reply as well. The README says to turn the setting on to hear the reply only once. Whether a real screen reader speaks in either state is Not yet verified.
+
+Turning "Speak replies aloud with Miku's voice" back on clears the screen reader setting. The end-to-end test checks that.
+
+### Orca
+
+Orca is the Linux example in the README. A full keyboard and screen reader walkthrough is pending. Not yet verified.
+
+The README says Orca and braille on SteamOS are not update-safe, because the system image is read-only and is replaced on update.
+
+### NVDA
+
+NVDA is named in the README and in `CONTRIBUTING.md` as a screen reader you can report. There is no NVDA-specific code. A walkthrough with NVDA is Not yet verified.
+
+### TalkBack
+
+TalkBack is the Android example. The README and the v0.1.0-beta release notes say the APK has not been tested on a phone or with TalkBack. Not yet verified.
+
+The v0.1.0-beta APK does not speak replies itself, because that build predates Android text-to-speech. Captions are still in the live region. Current source, including the v0.1.1-beta tag, speaks through Android's on-device text-to-speech at the saved speed. The end-to-end test checks that path with a fake Android bridge, not on a phone. No v0.1.1-beta APK was on the release page when this page was written.
+
+### VoiceOver
+
+VoiceOver is named for iOS in the README. The roadmap's v0.1 accessibility gate includes a VoiceOver walkthrough on an iPhone. That walkthrough is pending. Not yet verified. This repository has no iOS app. The v0.1.0-beta release notes say to open the website on a phone and choose Install or Add to Home Screen. A check of that path on an iPhone is Not yet verified.
+
+### Braille displays
+
+The app does not talk to a braille display directly. The code comment says a braille display only gets what the screen reader is given, so every reply is put in the live region once, whether or not Miku's voice is speaking. The end-to-end test checks that the reply is written to that region once when Miku's voice is on, once in screen reader mode, once when the voice errors, and once on the fake Android path.
+
+A test with a real braille display is Not yet verified. The changelog calls the missing announcement "BUG-01" and says the current source sends the reply anyway.
+
+One sentence in the README feature list still says replies are announced to screen readers only when Miku's voice is not speaking. The setting help, the later README paragraph, the changelog, and `app/js/app.js` say the reply is announced once even when the voice is on.
+
+## Keyboard
+
+These shortcuts are in the page and in `app/js/app.js`. Alt+Shift+T is checked by the end-to-end test. The others are implemented in the same listener. A full keyboard-only walkthrough with a screen reader is Not yet verified.
+
+| Shortcut | Action |
+| --- | --- |
+| Tab | Moves through the page. The skip link is first. |
+| Alt+Shift+S | Start or stop listening. |
+| Alt+Shift+T | Move to the typing box. |
+| Alt+Shift+L | Move to the Captions heading. |
+| Alt+Shift+R | Repeat the last reply. |
+| Escape | Stop listening and stop speaking. |
+| Enter | Send the typing box. |
+| Space | Toggle the focused checkbox, including the screen reader setting. The end-to-end test checks that checkbox. |
+
+The speaking-speed slider can be changed from the keyboard. The end-to-end test moves it with the Right arrow and checks that the shown speed becomes "1.3 times" after three steps from the default.
+
+## Reduced motion and the avatar
+
+The avatar checkbox is off unless you turn it on. The stage is `aria-hidden`. Its state is also written as plain text, such as "Avatar: resting.", "Avatar: listening.", "Avatar: thinking.", and "Avatar: talking." That text is not a live region.
+
+With reduced motion, the end-to-end test checks that the avatar can stay on, that idle frames stop, and that a speaking state is still shown. `docs/avatar.md` says reduced motion holds still poses, with no blinking, waving, or swaying, and that nothing flashes. On Android, that document maps reduced motion to Settings, Accessibility, Remove animations.
+
+## Automated checks
+
+`npm test` runs html-validate, unit tests, an end-to-end script, and pa11y. The end-to-end script runs axe-core for WCAG 2.2 AA and best practice, and it fails if the page requests another origin. pa11y runs HTML_CodeSniffer and axe at WCAG2AA on the main page, the privacy page, and the status page.
+
+Inside the app, "Run accessibility check on this page" loads the vendored axe-core and reports either "No automatic accessibility issues found" plus a pass count, or a count of issue types and their ids. That button runs on your device.
+
+The Accessibility and privacy tests workflow on commit `e63ea32` (main, 8 December 2026) completed with success: <https://github.com/BowieMoonenTTV/miku-home/actions/runs/48138803993>. A local `npm test` the same day reported 20 unit tests passed, 55 of 55 end-to-end checks passed, and pa11y with 0 errors on three pages. See [Tests and status](Tests-and-Status.md). The totals inside the GitHub log were not copied here.
+
+The v0.1.0-beta release notes reported, for that older build, html-validate, 4 of 4 unit tests, 19 of 19 end-to-end checks, and 3 of 3 pa11y pages. The current unit file has 20 `test()` calls. Do not treat the older counts as the current totals.
