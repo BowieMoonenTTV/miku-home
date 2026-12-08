@@ -18,7 +18,12 @@ jobs:
         with: { python-version: "3.12" }
       - name: Generate Android project
         working-directory: mobile
-        run: npm ci && npx cap add android && node patch-android.mjs && pip install pillow && python3 brand-android.py && npx cap sync android
+        run: npm ci && npx cap add android && node patch-android.mjs && node patch-android-repos.mjs && pip install pillow && python3 brand-android.py && npx cap sync android
+      # Cache Gradle downloads and build outputs between runs, so a rerun does not download
+      # everything from Maven Central again (which is what gets rate-limited with 429).
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
       - name: Build release APK (signed only if secrets exist)
         working-directory: mobile/android
         env:
