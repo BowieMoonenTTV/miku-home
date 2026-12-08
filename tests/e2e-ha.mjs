@@ -26,7 +26,10 @@ async function open(url, { prefs } = {}) {
       const el = document.getElementById("reply-live");
       new MutationObserver(() => { if (el.textContent) window.__live.push(el.textContent); }).observe(el, { childList: true, characterData: true, subtree: true });
     });
-    if (p && !sessionStorage.getItem("seeded")) { localStorage.setItem("miku.prefs", JSON.stringify(p)); sessionStorage.setItem("seeded", "1"); }
+    // A saved "No" to the first-run "Do you use a screen reader?" question, so that question
+    // does not open over these Home Assistant checks. Other saved settings are kept.
+    const seeded = { sr: false, speak: true, ...(p || {}) };
+    if (!sessionStorage.getItem("seeded")) { if (!localStorage.getItem("miku.prefs")) localStorage.setItem("miku.prefs", JSON.stringify(seeded)); sessionStorage.setItem("seeded", "1"); }
   }, prefs || null);
   const page = await ctx.newPage();
   const own = new URL(url).origin, external = [];
