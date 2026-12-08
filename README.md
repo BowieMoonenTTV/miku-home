@@ -123,7 +123,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - [three.js](https://github.com/mrdoob/three.js) (MIT), [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT)
 - [TalkingHead](https://github.com/met4citizen/TalkingHead) lip-sync by Mika Suominen (MIT)
 - [vosk-browser](https://github.com/ccoreilly/vosk-browser) (Apache-2.0) and the [Vosk](https://alphacephei.com/vosk/) small English model (Apache-2.0)
-- [home-assistant-js-websocket](https://github.com/home-assistant/home-assistant-js-websocket) (Apache-2.0)
 - [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0)
 
 Full details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Hatsune Miku is a character of Crypton Future Media; this project is fan-made, not affiliated, and ships no Miku model. See [docs/avatar.md](docs/avatar.md).
