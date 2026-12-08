@@ -4,6 +4,8 @@
 
 ### Removed
 
+- Removed the unused `home-assistant-js-websocket` npm dependency from `package.json` and `package-lock.json`; nothing imports it.
+
 - Removed the unused copy of home-assistant-js-websocket in `app/vendor/haws/` (nothing loaded it; the Home Assistant add-on uses its own small client). Its row in the third-party notices and its README credit are removed. Service worker cache bumped to `miku-v0.1.0-12`.
 
 ### Added
