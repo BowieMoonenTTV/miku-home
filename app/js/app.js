@@ -3,6 +3,7 @@ import { localReply } from "./replies.js";
 import { speak, stopSpeaking, whenVoicesReady, localVoices, pickVoice, clampRate, engineName } from "./tts.js";
 import { sttSupported, startListening } from "./stt.js";
 import { installLocalCrashLog, logAsText, clearLog, record } from "./crash.js";
+import { setupHa } from "./ha-ui.js";
 
 installLocalCrashLog();
 const $ = (id) => document.getElementById(id);
@@ -11,13 +12,13 @@ const els = {
   log: $("caption-log"), repeat: $("repeat-btn"), clear: $("clear-btn"), voice: $("voice-select"), rate: $("rate-input"),
   rateOut: $("rate-value"), speakToggle: $("speak-toggle"), srToggle: $("sr-toggle"), replyLive: $("reply-live"), avatarToggle: $("avatar-toggle"), stage: $("avatar-stage"),
   axe: $("axe-btn"), axeOut: $("axe-result"), sttStatus: $("stt-status"), crashView: $("crash-view"), crashText: $("crash-text"),
-  crashCopy: $("crash-copy"), crashExport: $("crash-export"), crashClear: $("crash-clear"), haToken: $("ha-token"), haSave: $("ha-save"), avatarState: $("avatar-state"),
+  crashCopy: $("crash-copy"), crashExport: $("crash-export"), crashClear: $("crash-clear"), avatarState: $("avatar-state"),
 };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let lastReply = "";
 let stopRec = null;
 let avatar = null;
-let haMod = null;
+let ha = null;
 
 const prefs = JSON.parse(localStorage.getItem("miku.prefs") || "{}");
 function savePrefs() { localStorage.setItem("miku.prefs", JSON.stringify(prefs)); }
@@ -33,9 +34,6 @@ function addCaption(who, text) {
 }
 
 async function getReply(text) {
-  if (haMod && haMod.haConfigured(config)) {
-    try { return await haMod.haConverse(config, text); } catch (e) { record("ha", e.message); }
-  }
   if (config.ollamaUrl) {
     try {
       const r = await fetch(new URL("/api/generate", config.ollamaUrl), { method: "POST", headers: { "Content-Type": "application/json" },
@@ -62,9 +60,27 @@ async function handle(text) {
   if (!text) return;
   addCaption(config.userName, text);
   avatarState("thinking");
+  if (ha && ha.active()) {
+    // Home Assistant is on: its Assist pipeline answers. Errors are captioned, announced and
+    // spoken; Miku does not silently switch to another brain.
+    let d;
+    try { d = await ha.converse(text); } catch (e) { ha.log("converse", e); avatarState("idle"); notify("Home Assistant", ha.errorText(e), { error: true }); return; }
+    if (avatar && isGreeting(text)) avatar.gesture("wave");
+    respond(d.reply, { note: d.note });
+    return;
+  }
   const reply = await getReply(text);
   if (avatar && isGreeting(text)) avatar.gesture("wave");
   respond(reply);
+}
+
+// Status and confirmation lines (for example from Home Assistant): captioned, announced once to
+// the screen reader and braille, and spoken with Miku's voice when that is on.
+function notify(who, text, { error = false } = {}) {
+  addCaption(who, text);
+  announce(who + ": " + text);
+  if (els.speakToggle.checked && !els.srToggle.checked) speak(text, { voiceURI: prefs.voice, rate: clampRate(prefs.rate), onError: (err) => record("tts", (err && (err.error || err.message)) || "speech failed") });
+  if (error) els.sttStatus.textContent = text;
 }
 
 // Screen reader and braille announcement for replies. The visible caption log is NOT a live
@@ -84,11 +100,14 @@ function announce(text) {
 
 // The ONE place Miku speaks. Every reply (typed, spoken, repeated) uses the same saved
 // speed and the same voice, so the speaking speed is the same everywhere in the app.
-function respond(reply) {
+function respond(reply, { note = "" } = {}) {
   lastReply = reply;
   addCaption(config.assistantName, reply);
+  // A Home Assistant confirmation ("Done: Kitchen light.") is its own caption line and is part
+  // of the same single announcement, so the screen reader hears both, once.
+  if (note) addCaption("Home Assistant", note);
   // Always, and only once per reply: this is what reaches the screen reader and braille.
-  announce(config.assistantName + ": " + reply);
+  announce(config.assistantName + ": " + reply + (note ? " Home Assistant: " + note : ""));
   const rate = clampRate(prefs.rate);
   if (avatar) avatar.setRate(rate);
   const appVoice = els.speakToggle.checked && !els.srToggle.checked && speak(reply, {
@@ -207,8 +226,8 @@ els.crashCopy.addEventListener("click", async () => { refreshCrash(); try { awai
 els.crashExport.addEventListener("click", () => { refreshCrash(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([els.crashText.value], { type: "text/plain" })); a.download = "miku-home-error-log.txt"; a.click(); URL.revokeObjectURL(a.href); });
 els.crashClear.addEventListener("click", () => { clearLog(); refreshCrash(); els.sttStatus.textContent = "Error log cleared."; });
 
-// Home Assistant token (stored only on this device)
-els.haSave.addEventListener("click", () => { const v = els.haToken.value.trim(); if (v) localStorage.setItem("miku.haToken", v); else localStorage.removeItem("miku.haToken"); els.haToken.value = ""; els.sttStatus.textContent = v ? "Home Assistant token saved on this device only." : "Home Assistant token removed."; detectMode(); });
+// Optional Home Assistant add-on (off by default; token stored only on this device)
+ha = setupHa({ prefs, savePrefs, config, notify, record, onChange: () => detectMode() });
 
 // In-app accessibility check (vendored axe-core, runs locally)
 els.axe.addEventListener("click", async () => {
@@ -220,7 +239,7 @@ els.axe.addEventListener("click", async () => {
 
 async function detectMode() {
   const parts = [];
-  if (config.haUrl && localStorage.getItem("miku.haToken")) { try { haMod = await import("./ha.js"); parts.push("Home Assistant"); } catch (e) { record("ha", e.message); } }
+  if (ha && ha.active()) parts.push(ha.label());
   if (config.ollamaUrl) parts.push("Ollama brain");
   const voices = await whenVoicesReady();
   els.voice.textContent = "";

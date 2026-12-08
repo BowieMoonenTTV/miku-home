@@ -58,3 +58,9 @@ input[type=password] { flex: 1 1 14rem; font: inherit; min-height: 48px; backgro
 .site-nav { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
 .site-nav a { display: inline-block; padding: 0.5rem 0; min-height: 44px; }
 .site-nav a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 3px; }
+/* Home Assistant settings */
+.settings input[type=url], .settings input[type=password], .settings input[type=text]:not(#text-input) { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--fg); border: 2px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem; min-height: 44px; }
+fieldset.field { border: 2px solid var(--border); border-radius: 10px; padding: 0.5rem 0.8rem; }
+.error { font-weight: 700; margin: 0.4rem 0; }
+.error:empty { display: none; }
+[aria-invalid="true"] { outline: 3px solid var(--focus); }
