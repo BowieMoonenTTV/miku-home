@@ -4,6 +4,8 @@
 
 ### Added
 
+- First-run question: a visible "Decide later" button, the third button in the dialog. It does exactly what Escape does: saves nothing, closes the question and asks again next launch. The dialog text and announcement mention it. Service worker cache bumped to `miku-v0.1.0-11`. Not yet tested with real Orca or braille.
+
 - Home Assistant add-on for v0.2 (off by default): Miku can send what you say or type to your own Home Assistant Assist pipeline, use Home Assistant's Piper voice on this device, and say hi on a Cast or Google Home speaker. Every action and error is captioned, sent once to the screen reader and braille display, and spoken when Miku's voice is on.
 - Accessible token entry: a labelled password field with a Show token toggle, inline error text, Test connection and Forget token. The token stays in this browser only.
 - `server/server.js` can pass a short list of Assist and speech requests to your Home Assistant when started with `MIKU_HA_URL`, so the app's security policy does not change. It stores no token and refuses other websites.
