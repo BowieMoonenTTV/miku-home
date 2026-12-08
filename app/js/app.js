@@ -66,7 +66,12 @@ async function handle(text) {
     let d;
     try { d = await ha.converse(text); } catch (e) { ha.log("converse", e); avatarState("idle"); notify("Home Assistant", ha.errorText(e), { error: true }); return; }
     if (avatar && isGreeting(text)) avatar.gesture("wave");
-    respond(d.reply, { note: d.note });
+    const out = ha.output();
+    if (out === "speaker") {
+      // Plays on the home speaker instead of this device; the result is confirmed either way.
+      const s = await ha.replyOnSpeaker(d.reply);
+      respond(d.reply, { note: [d.note, s.note].filter(Boolean).join(" "), deviceVoice: false });
+    } else respond(d.reply, { note: d.note, play: out === "piper" ? ha.playPiper : null });
     return;
   }
   const reply = await getReply(text);
@@ -100,7 +105,7 @@ function announce(text) {
 
 // The ONE place Miku speaks. Every reply (typed, spoken, repeated) uses the same saved
 // speed and the same voice, so the speaking speed is the same everywhere in the app.
-function respond(reply, { note = "" } = {}) {
+function respond(reply, { note = "", play = null, deviceVoice = true } = {}) {
   lastReply = reply;
   addCaption(config.assistantName, reply);
   // A Home Assistant confirmation ("Done: Kitchen light.") is its own caption line and is part
@@ -110,7 +115,7 @@ function respond(reply, { note = "" } = {}) {
   announce(config.assistantName + ": " + reply + (note ? " Home Assistant: " + note : ""));
   const rate = clampRate(prefs.rate);
   if (avatar) avatar.setRate(rate);
-  const appVoice = els.speakToggle.checked && !els.srToggle.checked && speak(reply, {
+  const appVoice = deviceVoice && els.speakToggle.checked && !els.srToggle.checked && (play || speak)(reply, {
     voiceURI: prefs.voice, rate,
     onStart: () => avatarState("speaking"),
     onBoundary: (e) => { if (avatar && e.name === "word") avatar.sayWord(reply.substr(e.charIndex, e.charLength || reply.slice(e.charIndex).search(/\s|$/))); },
@@ -185,7 +190,7 @@ els.srToggle.addEventListener("change", () => {
 els.voice.addEventListener("change", () => { prefs.voice = els.voice.value; savePrefs(); });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { stopSpeaking(); avatarState("idle"); if (stopRec) toggleListening(); return; }
+  if (e.key === "Escape") { stopSpeaking(); if (ha) ha.stopAudio(); avatarState("idle"); if (stopRec) toggleListening(); return; }
   if (!(e.altKey && e.shiftKey)) return;
   const k = e.code;
   if (k === "KeyS") { e.preventDefault(); toggleListening(); }

@@ -125,6 +125,26 @@
           <button id="ha-forget" type="button">Forget token</button>
         </div>
         <p id="ha-status" role="status"></p>
+        <fieldset class="field">
+          <legend>Where Miku's voice plays when Home Assistant is on</legend>
+          <label class="check"><input id="ha-out-device" type="radio" name="ha-out" value="device" checked> On this device, with this device's voice</label>
+          <label class="check"><input id="ha-out-piper" type="radio" name="ha-out" value="piper"> On this device, with Home Assistant's voice (Piper)</label>
+          <label class="check"><input id="ha-out-speaker" type="radio" name="ha-out" value="speaker"> On a speaker in my home (Cast or Google Home)</label>
+        </fieldset>
+        <div class="field">
+          <label for="ha-tts">Home Assistant voice (text-to-speech entity)</label>
+          <input id="ha-tts" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="ha-tts-help">
+          <p id="ha-tts-help" class="help">Usually tts.piper. Find it in Home Assistant under Settings, Devices and services, Entities.</p>
+        </div>
+        <div class="field">
+          <label for="ha-speaker">Speaker</label>
+          <select id="ha-speaker" aria-describedby="ha-speaker-help"><option value="">No speaker chosen</option></select>
+          <p id="ha-speaker-help" class="help">Press Find speakers to list the speakers your Home Assistant knows.</p>
+        </div>
+        <div class="row">
+          <button id="ha-find-speakers" type="button">Find speakers</button>
+          <button id="ha-say-hi" type="button">Say hi on the speaker</button>
+        </div>
       </details>
       <details id="crash-view">
         <summary>Error log (stays on this device)</summary>
