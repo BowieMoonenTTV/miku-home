@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Screen reader default: opening the app with `?screenreader=1` in the address (a bookmark or shortcut) starts with "Let my screen reader read replies" on, so only the screen reader speaks and braille still gets every reply once. A saved choice is never overridden, the default is not saved, and Miku's voice can be turned back on. Browsers cannot detect a screen reader, so nothing is guessed. Help text and tests updated. Not yet tested with real Orca or braille.
+- Status page and README updated for v0.1.1-beta; service worker cache bumped to `miku-v0.1.0-7`.
+
 ## [0.1.1-beta] - 2026-12-08 (prerelease, unsigned desktop builds, not yet tested with Orca or TalkBack)
 
 ### Also in this release

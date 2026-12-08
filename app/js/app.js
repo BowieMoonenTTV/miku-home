@@ -144,7 +144,13 @@ els.clear.addEventListener("click", () => { els.log.textContent = ""; els.sttSta
 prefs.rate = clampRate(prefs.rate);
 els.rate.value = String(prefs.rate); els.rateOut.textContent = prefs.rate.toFixed(1) + " times";
 els.rate.addEventListener("input", () => { prefs.rate = clampRate(els.rate.value); els.rateOut.textContent = prefs.rate.toFixed(1) + " times"; savePrefs(); });
-els.srToggle.checked = prefs.sr === true;
+// A web page cannot detect a screen reader, and guessing would silence Miku's voice for people
+// who do not use one. So screen reader mode starts on only when the page address says so
+// (for example a shortcut or bookmark ending in ?screenreader=1), and never over a choice the
+// user has already saved. The default is not saved; turning Miku's voice on saves that choice.
+const savedVoiceChoice = prefs.sr !== undefined || prefs.speak !== undefined;
+const srAddress = new URLSearchParams(location.search).get("screenreader");
+els.srToggle.checked = prefs.sr === true || (!savedVoiceChoice && (srAddress === "1" || srAddress === "true"));
 els.speakToggle.checked = prefs.speak !== false && !els.srToggle.checked;
 els.speakToggle.addEventListener("change", () => {
   prefs.speak = els.speakToggle.checked;

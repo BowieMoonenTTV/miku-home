@@ -12,7 +12,7 @@
   <a class="skip-link" href="#main">Skip to the project status</a>
   <main id="main" tabindex="-1">
     <h1>Project status</h1>
-    <p>Reviewed <time datetime="2026-11-14">November 14, 2026</time> (America/Toronto). This is a dated project snapshot, not live monitoring.</p>
+    <p>Reviewed <time datetime="2026-12-08">December 8, 2026</time> (America/Toronto). This is a dated project snapshot, not live monitoring.</p>
 
     <nav aria-label="Status sections"><ul class="site-nav"><li><a href="#project-links">Project links</a></li><li><a href="#testing">Testing</a></li><li><a href="#open-work">Open work</a></li><li><a href="#update-log">Update log</a></li></ul></nav>
 
@@ -27,7 +27,8 @@
     <p>The hosted app does not automatically connect to Project Nova, Ollama or Home Assistant. Optional integrations require a configured service. No connection or installation is implied by a download.</p>
 
     <h2>Current release</h2>
-    <p>Version 0.1.0-beta, a prerelease, published October 25, 2026 at 9:34 PM Eastern Time. <a href="https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta">Read the release notes on GitHub</a>.</p>
+    <p>Latest: version 0.1.1-beta, a prerelease, published December 8, 2026. Built by GitHub's automated build from its tag. Not yet tested with the Orca or TalkBack screen readers, or on a real phone or computer. The Windows, macOS and AppImage files are unsigned. <a href="https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta">Read the 0.1.1-beta release notes on GitHub</a>. It includes the braille fix, one speaking speed, the reacting avatar, and Android backup turned off.</p>
+    <p>Earlier: version 0.1.0-beta, a prerelease, published October 25, 2026 at 9:34 PM Eastern Time. <a href="https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta">Read the release notes on GitHub</a>. The downloads listed below are from 0.1.0-beta; the 0.1.1-beta files are on its release page.</p>
 
     <p>A separate <a href="https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta-pr5">PR5 test prerelease</a> was published October 26, 2026. Its release notes label it unverified on a real device; it is not a new stable release. The original beta downloads below do not include every later source change.</p>
 
@@ -53,18 +54,19 @@
     </ul>
 
     <h2 id="open-work">Open work at this review</h2>
-    <p>Six pull requests were open when checked on November 14. Their current GitHub status is authoritative. Listing a proposed fix here does not mean it is merged or tested on your device.</p>
+    <p>As of December 8, 2026 no pull requests are open. The six that were open on November 14 (#2, #3, #4, #6, #7 and #9) were merged into the main branch and are part of 0.1.1-beta. Merged means the automated tests passed; none of it has been tried with a real screen reader or braille display. Their current GitHub status is authoritative.</p>
     <ul>
-      <li><a href="https://github.com/BowieMoonenTTV/miku-home/pull/9">#9: braille replies while Miku's voice is on</a>. The existing screen-reader setting turns Miku's voice off; real screen-reader and braille verification is pending.</li>
-      <li><a href="https://github.com/BowieMoonenTTV/miku-home/pull/7">#7: security headers for the Vercel deployment</a>.</li>
-      <li><a href="https://github.com/BowieMoonenTTV/miku-home/pull/6">#6: deterministic Android version codes</a>.</li>
-      <li><a href="https://github.com/BowieMoonenTTV/miku-home/pull/4">#4: desktop build-only workflow</a>.</li>
-      <li><a href="https://github.com/BowieMoonenTTV/miku-home/pull/3">#3: beta build provenance and testing documentation</a>.</li>
-      <li><a href="https://github.com/BowieMoonenTTV/miku-home/pull/2">#2: Android backup and device-transfer restrictions</a>.</li>
+      <li>Pending: a full Orca walkthrough, TalkBack on a real phone, braille display checks, and the packaged apps on real computers.</li>
+      <li>The Vercel mirror may still lack the new security headers until it is redeployed. The GitHub Pages site is current.</li>
     </ul>
-    <p>Desktop beta assets are unsigned and came from a later manual Actions run, not the failed tagged release build. See the evidence in #3. This update does not republish packages or change release approvals.</p>
 
     <h2 id="update-log">Update log</h2>
+    <h3>December 8, 2026 — 0.1.1-beta prerelease</h3>
+    <ul>
+      <li>Merged the six open fixes: braille replies while Miku's voice is on, security headers file for Vercel, Android backup off, Android version codes, build-only desktop workflow, and accurate build and testing labels.</li>
+      <li>Published 0.1.1-beta as a prerelease. It is untested with Orca and TalkBack.</li>
+      <li>New: a bookmark or shortcut that ends in <code>?screenreader=1</code> starts with "Let my screen reader read replies" on, so only the screen reader speaks. A saved choice always wins.</li>
+    </ul>
     <h3>November 14, 2026 — project links and status reconciliation</h3>
     <ul>
       <li>Added a direct map to the web app, repository, source paths, changelog, roadmap and deployment history.</li>
