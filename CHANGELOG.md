@@ -12,7 +12,6 @@
 - CI: the desktop workflow has a "build only" option that never touches a release.
 - README and status page state plainly how each v0.1.0-beta file was built and what is still untested.
 
-
 ### Documentation — 2026-11-14
 
 - Refreshed the public status page with verified project URLs, repository paths, deployment/test history and a dated update log.
