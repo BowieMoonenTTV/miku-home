@@ -1,6 +1,6 @@
 {
   "name": "miku-home-mobile",
-  "version": "0.1.0-beta",
+  "version": "0.1.1-beta",
   "private": true,
   "description": "Capacitor wrapper for the Miku Home web app (Android). All assets are bundled; no network access is needed.",
   "license": "MIT",
