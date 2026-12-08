@@ -8,8 +8,8 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: DavidAnson/markdownlint-cli2-action@v20
+      - uses: actions/checkout@v5
+      - uses: DavidAnson/markdownlint-cli2-action@v24
         with: { globs: "**/*.md\n!node_modules\n!app/vendor" }
       - uses: lycheeverse/lychee-action@v2
         with: { args: "--no-progress --exclude-path node_modules --exclude-path app/vendor './**/*.md'", fail: true }
