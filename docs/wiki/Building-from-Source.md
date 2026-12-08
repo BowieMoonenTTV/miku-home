@@ -14,13 +14,13 @@ npm ci
 npm start
 ```
 
-`npm start` runs `node server/server.js`. The server listens on `127.0.0.1` and port 8080 unless `HOST` or `PORT` is set. It prints `Miku Home on http://127.0.0.1:8080`. It serves the `app/` folder and adds the security headers described in [Privacy and local only](Privacy-and-Local-Only.md). `GET /healthz` returns `{"ok":true}`.
+`npm start` runs `node server/server.js`. The server listens on `127.0.0.1` and port 8080 unless `HOST` or `PORT` is set. It prints `Miku Home on http://127.0.0.1:8080`. It serves the `app/` folder and adds the security headers described in [[Privacy-and-Local-Only|Privacy and local only]]. `GET /healthz` returns `{"ok":true}`.
 
 ```bash
 npm test
 ```
 
-runs the checks on [Tests and status](Tests-and-Status.md).
+runs the checks on [[Tests-and-Status|Tests and status]].
 
 You can also copy the `app/` folder to any static server. The microphone needs HTTPS, except on localhost.
 
@@ -68,7 +68,7 @@ CI (`.github/workflows/release.yml`) builds three packages: Windows NSIS, macOS 
 
 The manifest is `packaging/flatpak/io.github.bowiemoonenttv.miku-home.yml`. The runtime is GNOME 51, runtime version 51. The sandbox has PulseAudio and display sockets. It does not have network permission. The launcher serves the bundled `app/` folder on `127.0.0.1` inside the sandbox and shows it in a WebKitGTK window. Microphone permission requests are the only ones the launcher is written to allow.
 
-CI builds this manifest in `.github/workflows/flatpak.yml`. A copy-paste local `flatpak-builder` command is not written in the README. Not yet verified as a single command on this page. The install command for the published bundle is on [Download and install](Download-and-Install.md).
+CI builds this manifest in `.github/workflows/flatpak.yml`. A copy-paste local `flatpak-builder` command is not written in the README. Not yet verified as a single command on this page. The install command for the published bundle is on [[Download-and-Install|Download and install]].
 
 ## What CI does not publish by itself
 

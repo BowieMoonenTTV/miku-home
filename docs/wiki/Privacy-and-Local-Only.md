@@ -43,7 +43,7 @@ If you rebuild the Content Security Policy with your own server addresses (`npm 
 
 ## Hosting
 
-If you open a hosted copy, that host serves the files and may keep its own server logs, such as an IP address and a time, under its own policy. `PRIVACY.md` names GitHub Pages and a preview host. After the first load, the app can work offline. To avoid a host, run it yourself. See [Building from source](Building-from-Source.md).
+If you open a hosted copy, that host serves the files and may keep its own server logs, such as an IP address and a time, under its own policy. `PRIVACY.md` names GitHub Pages and a preview host. After the first load, the app can work offline. To avoid a host, run it yourself. See [[Building-from-Source|Building from source]].
 
 Checked on 8 December 2026:
 

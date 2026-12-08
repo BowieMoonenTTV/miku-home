@@ -23,11 +23,11 @@ On Android builds from current source, the same speed is passed to Android's tex
 
 **Speak replies aloud with Miku's voice.** On by default, unless screen reader mode is on.
 
-**Let my screen reader read replies.** Off by default. Turning it on stops Miku's voice and turns the other checkbox off. Turning Miku's voice back on turns this one off. Captions stay either way. See [Accessibility](Accessibility.md).
+**Let my screen reader read replies.** Off by default. Turning it on stops Miku's voice and turns the other checkbox off. Turning Miku's voice back on turns this one off. Captions stay either way. See [[Accessibility|Accessibility]].
 
 ## Keyboard shortcuts
 
-A disclosure labelled "Keyboard shortcuts" lists the same shortcuts as [Accessibility](Accessibility.md).
+A disclosure labelled "Keyboard shortcuts" lists the same shortcuts as [[Accessibility|Accessibility]].
 
 ## Avatar
 

@@ -17,20 +17,20 @@ The app is built first for a blind user with a speech impediment. Each voice fea
 
 Open the page, type, or press Speak. Miku answers with captions. After the first load, the installed web app can work offline.
 
-Optional pieces stay off until you point them at a server you run yourself. Those pieces are Home Assistant, an Ollama address, and an avatar. Piper or Whisper are described only as Home Assistant add-ons. See [Settings](Settings.md).
+Optional pieces stay off until you point them at a server you run yourself. Those pieces are Home Assistant, an Ollama address, and an avatar. Piper or Whisper are described only as Home Assistant add-ons. See [[Settings|Settings]].
 
 ## Start here
 
-- [Download and install](Download-and-Install.md)
-- [Getting started](Getting-Started.md)
-- [Accessibility](Accessibility.md)
-- [Privacy and local only](Privacy-and-Local-Only.md)
-- [Settings](Settings.md)
-- [Troubleshooting and FAQ](Troubleshooting-and-FAQ.md)
-- [Tests and status](Tests-and-Status.md)
-- [Building from source](Building-from-Source.md)
-- [Contributing](Contributing.md)
-- [License](License.md)
+- [[Download-and-Install|Download and install]]
+- [[Getting-Started|Getting started]]
+- [[Accessibility|Accessibility]]
+- [[Privacy-and-Local-Only|Privacy and local only]]
+- [[Settings|Settings]]
+- [[Troubleshooting-and-FAQ|Troubleshooting and FAQ]]
+- [[Tests-and-Status|Tests and status]]
+- [[Building-from-Source|Building from source]]
+- [[Contributing|Contributing]]
+- [[License|License]]
 
 Source code: <https://github.com/BowieMoonenTTV/miku-home>
 
@@ -53,4 +53,4 @@ These items are named in the README and changelog, and a real-device check is st
 - Windows, macOS, AppImage, and Flatpak on real computers.
 - VoiceOver and a braille display.
 
-Automated tests do not prove those checks. Details are on [Tests and status](Tests-and-Status.md).
+Automated tests do not prove those checks. Details are on [[Tests-and-Status|Tests and status]].

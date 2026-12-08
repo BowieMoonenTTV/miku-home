@@ -29,7 +29,7 @@ npm test
 - Vendored code keeps its licence file and is listed in `THIRD_PARTY_NOTICES.md`.
 - Do not commit secrets, IP addresses, Tailscale names, tokens, or personal information.
 
-By contributing, you agree your work is MIT licensed. See [License](License.md).
+By contributing, you agree your work is MIT licensed. See [[License|License]].
 
 If you can, describe how you tested with a screen reader. `CONTRIBUTING.md` names VoiceOver, TalkBack, NVDA, and Orca.
 
@@ -50,3 +50,5 @@ Report vulnerabilities with GitHub's Report a vulnerability button on the Securi
 ## Editing this wiki
 
 The pages live in `docs/wiki/` in the main repository. `.github/workflows/wiki.yml` copies that folder to the GitHub wiki when it changes on `main`. The workflow comment says the wiki has to be created once in the GitHub website, by saving any first page, before that copy can succeed. Edit the files in the repository. A change on the wiki site alone can be overwritten by that action.
+
+Links from one wiki page to another use GitHub's wiki syntax, `[[Page-name|link text]]`. The page name is the file name without `.md`. A normal Markdown link that ends in `.md` works in this repository and fails on the published wiki, because the wiki address has no `.md`.

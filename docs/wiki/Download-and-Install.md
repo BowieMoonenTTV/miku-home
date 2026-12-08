@@ -144,4 +144,4 @@ npm ci
 npm start
 ```
 
-That serves the app at <http://127.0.0.1:8080>. You can also copy the `app/` folder to a static web server that uses HTTPS. See [Building from source](Building-from-Source.md).
+That serves the app at `http://127.0.0.1:8080`. You can also copy the `app/` folder to a static web server that uses HTTPS. See [[Building-from-Source|Building from source]].

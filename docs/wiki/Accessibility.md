@@ -94,6 +94,6 @@ With reduced motion, the end-to-end test checks that the avatar can stay on, tha
 
 Inside the app, "Run accessibility check on this page" loads the vendored axe-core and reports either "No automatic accessibility issues found" plus a pass count, or a count of issue types and their ids. That button runs on your device.
 
-The Accessibility and privacy tests workflow on commit `e63ea32` (main, 8 December 2026) completed with success: <https://github.com/BowieMoonenTTV/miku-home/actions/runs/48138803993>. A local `npm test` the same day reported 20 unit tests passed, 55 of 55 end-to-end checks passed, and pa11y with 0 errors on three pages. See [Tests and status](Tests-and-Status.md). The totals inside the GitHub log were not copied here.
+The Accessibility and privacy tests workflow on commit `e63ea32` (main, 8 December 2026) completed with success: <https://github.com/BowieMoonenTTV/miku-home/actions/runs/48138803993>. A local `npm test` the same day reported 20 unit tests passed, 55 of 55 end-to-end checks passed, and pa11y with 0 errors on three pages. See [[Tests-and-Status|Tests and status]]. The totals inside the GitHub log were not copied here.
 
 The v0.1.0-beta release notes reported, for that older build, html-validate, 4 of 4 unit tests, 19 of 19 end-to-end checks, and 3 of 3 pa11y pages. The current unit file has 20 `test()` calls. Do not treat the older counts as the current totals.

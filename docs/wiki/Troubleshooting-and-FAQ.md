@@ -31,7 +31,7 @@ The v0.1.0-beta Android APK does not speak replies. Current source does, through
 
 The README says that with Miku's voice on, a screen reader that speaks will also say the reply. Turn on "Let my screen reader read replies" so only the screen reader speaks. Captions stay. A test with a real screen reader is Not yet verified.
 
-When you turn that setting off, the status says "Your screen reader will no longer read replies." The code still places the reply in the polite live region. See [Accessibility](Accessibility.md).
+When you turn that setting off, the status says "Your screen reader will no longer read replies." The code still places the reply in the polite live region. See [[Accessibility|Accessibility]].
 
 ## The caption list is empty after I come back
 
@@ -39,11 +39,11 @@ Captions are kept only while the page is open. Clear captions, or closing the pa
 
 ## What can I type?
 
-See the table on [Getting started](Getting-Started.md). In standalone mode the help text suggests "say hi", "what time is it", and "help". Home controls answer that Home Assistant is not connected, unless you have configured it.
+See the table on [[Getting-Started|Getting started]]. In standalone mode the help text suggests "say hi", "what time is it", and "help". Home controls answer that Home Assistant is not connected, unless you have configured it.
 
 ## Windows or macOS blocks the installer
 
-That matches the unsigned builds. Use the steps on [Download and install](Download-and-Install.md). Install only from the release page. For v0.1.0-beta, compare the file with `SHA256SUMS`. A `SHA256SUMS` file on v0.1.1-beta was Not yet verified at the time of writing, because it was not attached yet.
+That matches the unsigned builds. Use the steps on [[Download-and-Install|Download and install]]. Install only from the release page. For v0.1.0-beta, compare the file with `SHA256SUMS`. A `SHA256SUMS` file on v0.1.1-beta was Not yet verified at the time of writing, because it was not attached yet.
 
 ## The Flatpak window shows a sandbox error
 
@@ -59,7 +59,7 @@ Open "Error log (stays on this device)". Use "Copy error log" or "Save error log
 
 ## The public site and the mirror disagree
 
-On 8 December 2026, GitHub Pages was serving service worker `miku-v0.1.0-6`. The Vercel mirror was serving `miku-v0.1.0-4`, and its response did not include the security headers from `app/vercel.json`. Use the GitHub Pages address, or run the app yourself, if you need the copy that matches main. See [Privacy and local only](Privacy-and-Local-Only.md).
+On 8 December 2026, GitHub Pages was serving service worker `miku-v0.1.0-6`. The Vercel mirror was serving `miku-v0.1.0-4`, and its response did not include the security headers from `app/vercel.json`. Use the GitHub Pages address, or run the app yourself, if you need the copy that matches main. See [[Privacy-and-Local-Only|Privacy and local only]].
 
 ## Where do I report a problem?
 

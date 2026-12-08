@@ -64,4 +64,4 @@ Escape stops speaking and stops listening.
 
 ## Avatar
 
-The avatar is off until you check "Show the animated avatar". It is marked as a visual extra. The text on the page says it adds no information beyond the captions. See [Settings](Settings.md) and [Accessibility](Accessibility.md).
+The avatar is off until you check "Show the animated avatar". It is marked as a visual extra. The text on the page says it adds no information beyond the captions. See [[Settings|Settings]] and [[Accessibility|Accessibility]].

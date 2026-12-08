@@ -5,14 +5,14 @@ last_reviewed: 2026-12-08
 
 # Miku Home
 
-- [Home](Home.md)
-- [Download and install](Download-and-Install.md)
-- [Getting started](Getting-Started.md)
-- [Accessibility](Accessibility.md)
-- [Privacy and local only](Privacy-and-Local-Only.md)
-- [Settings](Settings.md)
-- [Troubleshooting and FAQ](Troubleshooting-and-FAQ.md)
-- [Tests and status](Tests-and-Status.md)
-- [Building from source](Building-from-Source.md)
-- [Contributing](Contributing.md)
-- [License](License.md)
+- [[Home|Home]]
+- [[Download-and-Install|Download and install]]
+- [[Getting-Started|Getting started]]
+- [[Accessibility|Accessibility]]
+- [[Privacy-and-Local-Only|Privacy and local only]]
+- [[Settings|Settings]]
+- [[Troubleshooting-and-FAQ|Troubleshooting and FAQ]]
+- [[Tests-and-Status|Tests and status]]
+- [[Building-from-Source|Building from source]]
+- [[Contributing|Contributing]]
+- [[License|License]]
