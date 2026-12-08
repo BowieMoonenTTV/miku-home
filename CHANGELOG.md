@@ -8,6 +8,8 @@
 - Accessible token entry: a labelled password field with a Show token toggle, inline error text, Test connection and Forget token. The token stays in this browser only.
 - `server/server.js` can pass a short list of Assist and speech requests to your Home Assistant when started with `MIKU_HA_URL`, so the app's security policy does not change. It stores no token and refuses other websites.
 - Tests use a mock Home Assistant on 127.0.0.1 (unit, 34 end-to-end checks, pa11y with the settings open). Not yet tested with a real Home Assistant, a Cast speaker, Orca or braille.
+- One-time first-run question: "Do you use a screen reader?" with two large word buttons, Yes and No. It appears only when no choice is saved. Yes turns on "Let my screen reader read replies" (Miku's voice off for replies, no double speech; braille still gets every reply once). No keeps Miku's voice on. Escape means decide later: nothing is saved and it asks again next launch. A native modal dialog (labelled and described), focus moves in on open and back after, and the page behind cannot take focus, and the question is announced through the live region, not by Miku's voice. `?screenreader=1` skips the question and saves nothing. You can change the answer later in Settings. Not yet tested with real Orca or braille.
+- Service worker cache bumped to `miku-v0.1.0-10`.
 
 ### Changed
 

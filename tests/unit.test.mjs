@@ -235,4 +235,24 @@ test("relay: Home Assistant offline gives 502, not a crash", async () => {
   await withRelay("http://127.0.0.1:9/", async (base) => {
     assert.equal((await fetch(base + "/ha/api/", { headers: { Authorization: "Bearer x" } })).status, 502);
   });
+
+// ---- First-run question "Do you use a screen reader?" (app/js/first-run.js) ----
+import { firstRunNeeded, firstRunChoice } from "../app/js/first-run.js";
+test("first run: asked only when no choice is saved", () => {
+  assert.equal(firstRunNeeded({}, ""), true);
+  assert.equal(firstRunNeeded({ rate: 1.2, avatar: true }, ""), true, "other settings are not a choice");
+  assert.equal(firstRunNeeded(null, ""), true);
+  assert.equal(firstRunNeeded({ sr: true }, ""), false);
+  assert.equal(firstRunNeeded({ sr: false }, ""), false, "a saved No is a choice");
+  assert.equal(firstRunNeeded({ speak: false }, ""), false);
+});
+test("first run: ?screenreader=1 skips the question and saves nothing", () => {
+  assert.equal(firstRunNeeded({}, "?screenreader=1"), false);
+  assert.equal(firstRunNeeded({}, "?screenreader=true"), false);
+  assert.equal(firstRunNeeded({}, "?screenreader=0"), true);
+});
+test("first run: Yes saves screen reader mode on, No saves it off, later saves nothing", () => {
+  assert.deepEqual(firstRunChoice("yes"), { sr: true, speak: false });
+  assert.deepEqual(firstRunChoice("no"), { sr: false, speak: true });
+  assert.equal(firstRunChoice("later"), null);
 });

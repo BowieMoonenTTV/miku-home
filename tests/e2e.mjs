@@ -7,8 +7,13 @@ const exe = process.env.CHROME_PATH || "/usr/bin/google-chrome";
 let base = process.env.BASE_URL, server;
 if (!base) { server = createMikuServer(); await new Promise((r) => server.listen(0, "127.0.0.1", r)); base = `http://127.0.0.1:${server.address().port}/`; }
 const origin = new URL(base).origin;
+// First-run question: existing checks exercise the app after the first-run "Do you use a
+// screen reader?" question. They use a profile that already saved "No", so the dialog does
+// not open and Miku's voice keeps its old default. Dedicated checks below cover the dialog.
+const firstRunSavedNo = () => { try { if (!localStorage.getItem("miku.prefs")) localStorage.setItem("miku.prefs", JSON.stringify({ sr: false, speak: true })); } catch {} };
 const browser = await chromium.launch({ executablePath: exe, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--no-sandbox"] });
 const ctx = await browser.newContext({ permissions: ["microphone"] });
+await ctx.addInitScript(firstRunSavedNo);
 // Exercise the no-local-voice fallback deterministically, including on Windows
 // hosts that have system voices. Separate contexts below test local/native TTS.
 await ctx.addInitScript(() => {
@@ -78,6 +83,7 @@ check("axe-core WCAG 2.2 AA + best practice: 0 violations", axe.v.length === 0, 
 // Double speech: a fake on-device voice records what Miku's own voice says.
 {
   const tctx = await browser.newContext();
+  await tctx.addInitScript(firstRunSavedNo);
   await tctx.addInitScript(() => {
     window.__spoken = [];
     // BUG-01: count every time the reply announcer receives text (what Orca speaks and brailles).
@@ -184,6 +190,10 @@ check("axe-core WCAG 2.2 AA + best practice: 0 violations", axe.v.length === 0, 
   await c.close();
   // 4. No signal, no saved choice: Miku's voice stays the default.
   ({ c, pg } = await open(base));
+  // First run now asks "Do you use a screen reader?"; Escape decides later and saves nothing.
+  await pg.waitForSelector("#sr-ask[open]");
+  await pg.keyboard.press("Escape");
+  await pg.waitForFunction(() => !document.getElementById("sr-ask").open);
   b = await boxes(pg); r = await reply(pg);
   check("no signal, fresh profile: Miku's voice is on and the setting is off", !b.sr && b.speak && r.spoken >= 1 && r.live === 1, JSON.stringify({ b, r }));
   await c.close();
@@ -192,6 +202,7 @@ check("axe-core WCAG 2.2 AA + best practice: 0 violations", axe.v.length === 0, 
 // BUG-01: if Miku's voice fails, the reply is still announced, and still only once.
 {
   const ectx = await browser.newContext();
+  await ectx.addInitScript(firstRunSavedNo);
   await ectx.addInitScript(() => {
     window.__liveWrites = [];
     document.addEventListener("DOMContentLoaded", () => {
@@ -237,6 +248,7 @@ const fakeAndroidVoices = () => {
 };
 {
   const vctx = await browser.newContext();
+  await vctx.addInitScript(firstRunSavedNo);
   await vctx.addInitScript(fakeAndroidVoices);
   const vp = await vctx.newPage();
   vp.on("request", (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u); });
@@ -292,8 +304,9 @@ const fakeAndroidVoices = () => {
 // Reduced motion: the avatar can still be turned on, holds still while idle, and shows state.
 {
   const rctx = await browser.newContext({ reducedMotion: "reduce" });
+  await rctx.addInitScript(firstRunSavedNo);
   await rctx.addInitScript(fakeAndroidVoices);
-  await rctx.addInitScript(() => localStorage.setItem("miku.prefs", JSON.stringify({ avatar: true })));
+  await rctx.addInitScript(() => localStorage.setItem("miku.prefs", JSON.stringify({ avatar: true, sr: false, speak: true })));
   const rp = await rctx.newPage();
   rp.on("pageerror", (e) => consoleErrors.push(e.message));
   rp.on("request", (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u); });
@@ -315,6 +328,7 @@ const fakeAndroidVoices = () => {
 // TextToSpeech plugin through the Capacitor bridge, with the same speed setting.
 {
   const actx = await browser.newContext();
+  await actx.addInitScript(firstRunSavedNo);
   await actx.addInitScript(() => {
     delete window.speechSynthesis; window.__native = [];
     window.__liveWrites = [];
@@ -327,7 +341,7 @@ const fakeAndroidVoices = () => {
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", PluginHeaders: [{ name: "TextToSpeech", methods: [] }],
       nativeCallback: () => "cb1",
       nativePromise: (plugin, method, opts) => { window.__native.push({ plugin, method, opts }); return new Promise((res) => setTimeout(() => res(method === "getSupportedVoices" ? { voices } : undefined), method === "speak" ? 300 : 5)); } };
-    localStorage.setItem("miku.prefs", JSON.stringify({ rate: "1.4" }));
+    localStorage.setItem("miku.prefs", JSON.stringify({ rate: "1.4", sr: false, speak: true }));
   });
   const ap = await actx.newPage();
   ap.on("pageerror", (e) => consoleErrors.push(e.message));
@@ -365,6 +379,125 @@ check("status page axe: 0 violations", axeS.length === 0, axeS.join(", ") || "no
 
 check("ZERO external requests", external.length === 0, external.length ? external.join(", ") : "no request left " + origin);
 check("no console errors", consoleErrors.filter((e) => !/^Failed to load resource/.test(e)).length === 0, consoleErrors.join(" | ").slice(0, 500));
+// First-run question: "Do you use a screen reader?" (Yes / No), asked once.
+{
+  const initFake = () => {
+    window.__spoken = []; window.__liveWrites = []; window.__askWrites = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      const live = document.getElementById("reply-live");
+      new MutationObserver(() => { const t = live.textContent; if (t) window.__liveWrites.push(t); }).observe(live, { childList: true, characterData: true, subtree: true });
+    });
+    document.addEventListener("DOMContentLoaded", () => {
+      const ask = document.getElementById("sr-ask-live");
+      new MutationObserver(() => { const t = ask.textContent; if (t) window.__askWrites.push(t); }).observe(ask, { childList: true, characterData: true, subtree: true });
+    });
+    const voice = { name: "Fake local voice", lang: "en-US", localService: true, voiceURI: "fake-local", default: true };
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { getVoices: () => [voice], speak: (u) => { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 10); },
+      cancel: () => {}, addEventListener: () => {}, removeEventListener: () => {}, speaking: false } });
+  };
+  const open = async (c, url = base) => {
+    const pg = await c.newPage();
+    pg.on("request", (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u); });
+    pg.on("pageerror", (e) => consoleErrors.push(e.message));
+    await pg.goto(url, { waitUntil: "networkidle" });
+    await pg.waitForFunction(() => !/starting/.test(document.getElementById("mode-status").textContent));
+    await pg.waitForTimeout(500);
+    return pg;
+  };
+  const shown = (pg) => pg.evaluate(() => document.getElementById("sr-ask").open);
+  const active = (pg) => pg.evaluate(() => document.activeElement.id);
+  const prefsOf = (pg) => pg.evaluate(() => localStorage.getItem("miku.prefs") || "");
+  const boxes = (pg) => pg.evaluate(() => ({ sr: document.getElementById("sr-toggle").checked, speak: document.getElementById("speak-toggle").checked }));
+  const liveWrites = (pg, re) => pg.evaluate((src) => [...window.__liveWrites, ...window.__askWrites].filter((t) => new RegExp(src).test(t)).length, re.source);
+  const say = async (pg) => { await pg.fill("#text-input", "say hi"); await pg.press("#text-input", "Enter"); await pg.waitForSelector("#caption-log li:nth-child(2)"); await pg.waitForTimeout(400); };
+
+  // 1. Fresh profile: dialog appears, is a real labelled modal, focus is inside, question announced.
+  const c1 = await browser.newContext();
+  await c1.addInitScript(initFake);
+  let pg = await open(c1);
+  const sem = await pg.evaluate(() => { const d = document.getElementById("sr-ask");
+    let blocked = false; try { document.getElementById("text-input").focus(); } catch {}
+    blocked = document.activeElement.id !== "text-input";
+    return { tag: d.tagName, modal: d.matches(":modal"), name: document.getElementById(d.getAttribute("aria-labelledby")).textContent,
+      desc: !!d.getAttribute("aria-describedby"), inertMain: blocked }; });
+  await pg.focus("#sr-ask-yes");
+  check("first run, fresh profile: question is shown", await shown(pg));
+  check("first run: real modal dialog semantics (native dialog, :modal, labelled, described)", sem.tag === "DIALOG" && sem.modal && sem.name === "Do you use a screen reader?" && sem.desc, JSON.stringify(sem));
+  check("first run: page behind the dialog cannot take focus (inert)", sem.inertMain);
+  check("first run: focus moves into the dialog", (await active(pg)) === "sr-ask-yes", await active(pg));
+  const announced = await liveWrites(pg, /Do you use a screen reader/);
+  check("first run: question announced through the live region (no Miku voice)", announced === 1 && (await pg.evaluate(() => window.__spoken.length)) === 0, `${announced} writes`);
+  // Tab is trapped inside the dialog; Escape-free.
+  await pg.keyboard.press("Tab");
+  const t1 = await active(pg);
+  await pg.keyboard.press("Tab");
+  check("first run: Tab stays inside the dialog", t1 === "sr-ask-no" && (await active(pg)) === "sr-ask-yes", `${t1}`);
+  // axe with the dialog open
+  await pg.addScriptTag({ url: base + "vendor/axe-core/axe.min.js" });
+  const ax = await pg.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => v.id));
+  check("first run: axe with the dialog open: 0 violations", ax.length === 0, ax.join(", ") || "none");
+
+  // 2. Yes: saves screen reader mode on, closes, focus returns, only one live-region write for the reply, no app TTS.
+  await pg.keyboard.press("Enter");
+  await pg.waitForFunction(() => !document.getElementById("sr-ask").open);
+  let b = await boxes(pg);
+  check("first run Yes: setting on and Miku's voice off, saved", b.sr && !b.speak && /"sr":true/.test(await prefsOf(pg)), await prefsOf(pg));
+  check("first run Yes: dialog closed", !(await shown(pg)));
+  check("first run Yes: focus leaves the dialog and returns to the page", (await active(pg)) !== "sr-ask-yes" && (await pg.evaluate(() => !document.getElementById("sr-ask").contains(document.activeElement))), await active(pg));
+  await say(pg);
+  const sp = await pg.evaluate(() => window.__spoken.length);
+  const lw = await liveWrites(pg, /Hi Bowie/);
+  check("first run Yes: reply, no app voice, exactly one live-region write (braille)", sp === 0 && lw === 1, `spoken=${sp} live=${lw}`);
+  // 3. Second run: no dialog, choice kept.
+  pg = await open(c1);
+  b = await boxes(pg);
+  check("second run: no dialog and the saved Yes is kept", !(await shown(pg)) && b.sr && !b.speak, JSON.stringify(b));
+  // Later change in Settings still works.
+  await pg.check("#speak-toggle");
+  b = await boxes(pg);
+  check("settings can change it later: Miku's voice back on", !b.sr && b.speak, JSON.stringify(b));
+  await c1.close();
+
+  // 4. No: saves off, Miku speaks, second run no dialog.
+  const c2 = await browser.newContext();
+  await c2.addInitScript(initFake);
+  pg = await open(c2);
+  await pg.click("#sr-ask-no");
+  await pg.waitForFunction(() => !document.getElementById("sr-ask").open);
+  b = await boxes(pg);
+  check("first run No: setting off, Miku's voice on, saved", !b.sr && b.speak && /"sr":false/.test(await prefsOf(pg)), await prefsOf(pg));
+  await say(pg);
+  check("first run No: Miku speaks the reply", (await pg.evaluate(() => window.__spoken.length)) >= 1);
+  pg = await open(c2);
+  check("second run after No: no dialog", !(await shown(pg)));
+  await c2.close();
+
+  // 5. Escape: decide later, nothing saved, asks again next launch.
+  const c3 = await browser.newContext();
+  await c3.addInitScript(initFake);
+  pg = await open(c3);
+  await pg.keyboard.press("Escape");
+  await pg.waitForFunction(() => !document.getElementById("sr-ask").open);
+  check("Escape closes the question", !(await shown(pg)));
+  check("Escape saves nothing", !/"sr"|"speak"/.test(await prefsOf(pg)), await prefsOf(pg));
+  check("Escape: focus returns to the page", await pg.evaluate(() => !document.getElementById("sr-ask").contains(document.activeElement)));
+  pg = await open(c3);
+  check("after Escape: the question is asked again next launch", await shown(pg));
+  await c3.close();
+
+  // 6. ?screenreader=1 skips the question, turns the setting on, and saves nothing.
+  const c4 = await browser.newContext();
+  await c4.addInitScript(initFake);
+  pg = await open(c4, base + "?screenreader=1");
+  b = await boxes(pg);
+  check("?screenreader=1 skips the first-run question and turns screen reader mode on", !(await shown(pg)) && b.sr && !b.speak, JSON.stringify(b));
+  check("?screenreader=1 saves nothing", !/"sr"|"speak"/.test(await prefsOf(pg)), await prefsOf(pg));
+  pg = await open(c4);
+  check("later visit without the address: the question is asked (URL default was not saved)", await shown(pg));
+  await c4.close();
+}
+
 await browser.close(); server?.close();
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);

@@ -42,6 +42,15 @@ input[type=range] { width: 100%; min-height: 48px; accent-color: var(--accent); 
 .caption-log time { color: var(--muted); font-size: 0.9rem; margin-left: 0.4rem; }
 .avatar-stage { width: 100%; aspect-ratio: 4 / 3; max-height: 22rem; border: 2px solid var(--border); border-radius: 10px; background: var(--panel); }
 .avatar-stage[hidden] { display: none; }
+/* First-run question. A native modal <dialog> sits in the browser's top layer, above the page.
+   High contrast, large word buttons. */
+.modal { background: var(--bg); color: var(--fg); border: 4px solid var(--fg); border-radius: 16px; padding: 1.25rem; max-width: 34rem; width: calc(100% - 2rem); max-height: 90vh; overflow-y: auto; }
+.modal::backdrop { background: var(--bg); }
+.modal h2 { margin-top: 0; font-size: 1.6rem; }
+.modal p { font-size: 1.15rem; }
+.modal-buttons { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.modal-buttons button { flex: 1 1 14rem; min-height: 4.5rem; font-size: 1.3rem; font-weight: 800; background: var(--accent); color: var(--accent-ink); border: 3px solid var(--fg); }
+@media (forced-colors: active) { .modal { border-color: CanvasText; } .modal-buttons button { border: 3px solid ButtonText; } }
 /* Calm state outline: colour changes only, no flashing. */
 .avatar-stage { transition: border-color 0.6s ease; }
 .avatar-stage[data-state="listening"] { border-color: #39d0d8; }
@@ -64,3 +73,4 @@ fieldset.field { border: 2px solid var(--border); border-radius: 10px; padding: 
 .error { font-weight: 700; margin: 0.4rem 0; }
 .error:empty { display: none; }
 [aria-invalid="true"] { outline: 3px solid var(--focus); }
+body:has(dialog[open]) > :not(dialog) { visibility: hidden; }

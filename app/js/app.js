@@ -2,6 +2,7 @@ import { config } from "./config.js";
 import { localReply } from "./replies.js";
 import { speak, stopSpeaking, whenVoicesReady, localVoices, pickVoice, clampRate, engineName } from "./tts.js";
 import { sttSupported, startListening } from "./stt.js";
+import { setupFirstRun, firstRunNeeded } from "./first-run.js";
 import { installLocalCrashLog, logAsText, clearLog, record } from "./crash.js";
 import { setupHa } from "./ha-ui.js";
 
@@ -264,3 +265,23 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch((e) => record("sw", e.message));
 }
 window.__miku = { handle, localVoices, engineName, get avatar() { return avatar; }, get prefs() { return { ...prefs }; } };
+
+// One-time first-run question: "Do you use a screen reader?" Only when nothing is saved,
+// and not when the address says ?screenreader=1 (that default is used, but never saved).
+{
+  const firstRun = setupFirstRun({
+    dialog: $("sr-ask"), yesButton: $("sr-ask-yes"), noButton: $("sr-ask-no"),
+    prefs, savePrefs,
+    // The page's live region sits behind the modal (inert), so the question uses its own
+    // polite live region inside the dialog. After it closes, the page's live region is used.
+    announce: (text) => { if ($("sr-ask").open) { const el = $("sr-ask-live"); el.textContent = ""; setTimeout(() => { el.textContent = text; }, 100); } else announce(text); },
+    onAnswer: () => {
+      els.srToggle.checked = prefs.sr === true;
+      els.speakToggle.checked = prefs.speak !== false && !els.srToggle.checked;
+    },
+  });
+  if (firstRunNeeded(prefs, location.search)) {
+    // Let the page and its screen reader settle first, then move focus into the dialog.
+    setTimeout(() => { if (firstRunNeeded(prefs, location.search)) firstRun.open(); }, 300);
+  }
+}
