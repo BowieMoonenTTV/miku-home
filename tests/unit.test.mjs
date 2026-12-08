@@ -235,6 +235,7 @@ test("relay: Home Assistant offline gives 502, not a crash", async () => {
   await withRelay("http://127.0.0.1:9/", async (base) => {
     assert.equal((await fetch(base + "/ha/api/", { headers: { Authorization: "Bearer x" } })).status, 502);
   });
+});
 
 // ---- First-run question "Do you use a screen reader?" (app/js/first-run.js) ----
 import { firstRunNeeded, firstRunChoice } from "../app/js/first-run.js";
