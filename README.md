@@ -72,7 +72,9 @@ On a **Steam Deck / SteamOS**: switch to Desktop Mode, open the site in a browse
 | macOS | [Miku.Home_0.1.0-beta_universal.dmg](https://github.com/BowieMoonenTTV/miku-home/releases/download/v0.1.0-beta/Miku.Home_0.1.0-beta_universal.dmg). **Unsigned, not built by CI from the v0.1.0-beta tag, untested.** Built by a manual CI run from `main` (see below). macOS will warn you, and it has not been run on a real Mac |
 | Linux AppImage | [Miku.Home_0.1.0-beta_amd64.AppImage](https://github.com/BowieMoonenTTV/miku-home/releases/download/v0.1.0-beta/Miku.Home_0.1.0-beta_amd64.AppImage). **Unsigned, not built by CI from the v0.1.0-beta tag, untested.** Built by a manual CI run from `main` (see below). Not yet run on a real desktop |
 
-**Newer:** [v0.1.1-beta prerelease](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta) (Android APK, Linux Flatpak, Windows, macOS and Linux AppImage). Built by CI from its tag. The desktop files are unsigned. Not yet tested with Orca or TalkBack or on real devices.
+**Newest:** [v0.2.0-alpha prerelease](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha) (Android APK, Linux Flatpak, Windows, macOS and Linux AppImage). Released on GitHub as a prerelease, not a stable release. Built by CI from its tag. The desktop files are unsigned. Tested only by automated checks: not yet tested with Orca, braille, TalkBack, a real Home Assistant or a Cast speaker, or on real devices.
+
+**Earlier:** [v0.1.1-beta prerelease](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta) (Android APK, Linux Flatpak, Windows, macOS and Linux AppImage). Built by CI from its tag. The desktop files are unsigned. Not yet tested with Orca or TalkBack or on real devices.
 
 The v0.1.0-beta files predate the screen reader mode, the speaking-speed and avatar changes, and Android speech, which are on `main` only.
 
