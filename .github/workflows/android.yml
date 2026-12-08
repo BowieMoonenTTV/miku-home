@@ -7,14 +7,14 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       # ubuntu-latest ships the Android SDK at $ANDROID_HOME; just add what Capacitor 8 needs.
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - name: Generate Android project
         working-directory: mobile
@@ -27,7 +27,21 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease
+          # Maven Central sometimes answers 429 (Too Many Requests). Retry the build with a
+          # growing pause (30 s, 60 s, 120 s, 240 s); stop at once on any other failure.
+          attempt=1; max=5; delay=30
+          while true; do
+            set +e
+            ./gradlew assembleRelease --no-daemon 2>&1 | tee gradle-build.log
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then break; fi
+            if [ "$attempt" -ge "$max" ] || ! grep -qE "429|Too Many Requests" gradle-build.log; then
+              echo "::error::Android build failed (attempt $attempt of $max)."; exit 1
+            fi
+            echo "::warning::Maven returned 429 (Too Many Requests). Retry $attempt of $((max - 1)) in ${delay}s."
+            sleep "$delay"; attempt=$((attempt + 1)); delay=$((delay * 2))
+          done
           APK=app/build/outputs/apk/release/app-release-unsigned.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           if [ -n "$KS_B64" ]; then
@@ -38,6 +52,6 @@ jobs:
           else
             echo "No signing secrets: uploading unsigned APK (not installable)"; cp $APK ../../miku-home-unsigned.apk
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: apk, path: "miku-home*.apk" }
       # The release APK is built and attached by the maintainer; CI output is a build check artifact.
