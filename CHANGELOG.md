@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.1.1-beta] - 2026-12-08 (prerelease, unsigned desktop builds, not yet tested with Orca or TalkBack)
+
+### Also in this release
+
+- Android: backup and device transfer of app data are turned off, so a saved Home Assistant token is never copied to Google's cloud or a new phone. The INTERNET permission stays removed.
+- Android: version codes now come from the app version (0.1.1-beta gives 10130), always above the 100 used by v0.1.0-beta, so the new APK installs over the old one.
+- Vercel: `app/vercel.json` sends the same security headers as the local server (CSP, frame-ancestors, nosniff, Referrer-Policy, Permissions-Policy). The Vercel mirror has to be redeployed to use them.
+- CI: the desktop workflow has a "build only" option that never touches a release.
+- README and status page state plainly how each v0.1.0-beta file was built and what is still untested.
+
+
 ### Documentation — 2026-11-14
 
 - Refreshed the public status page with verified project URLs, repository paths, deployment/test history and a dated update log.
