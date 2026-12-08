@@ -1,6 +1,6 @@
 {
   "name": "miku-home-desktop",
-  "version": "0.1.1-beta",
+  "version": "0.2.0-alpha",
   "private": true,
   "license": "MIT",
   "description": "Tauri v2 desktop shell for the Miku Home web app. Bundles ../app; makes no network requests.",

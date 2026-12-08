@@ -2,13 +2,25 @@
 
 ## [Unreleased]
 
+## [0.2.0-alpha] - 2026-12-08 (prerelease, unsigned desktop builds, not yet tested with Orca, braille, TalkBack, a real Home Assistant or a Cast speaker)
+
+### Added
+
+- Home Assistant add-on, off by default: Miku can send what you say or type to your own Home Assistant Assist pipeline, speak with Home Assistant's Piper voice, and say hi on a Cast or Google Home speaker. It needs the local Miku Home server started with `MIKU_HA_URL`. Every action and error is captioned and sent once to the screen reader and braille display. In screen reader mode Miku's voice and Piper stay silent.
+- Accessible Home Assistant token entry: labelled password field with Show token, inline errors, Test connection and Forget token. The token stays in this browser only.
+- One-time first-run question: "Do you use a screen reader?" with Yes, No and Decide later. Decide later saves nothing and asks again next launch.
+
+### Changed
+
+- CI: GitHub's actions run on Node 24. The Android build caches Gradle and uses a mirror of Maven Central, so it is less likely to fail when Maven Central is rate-limited.
+
 ### Removed
+
+- The unused home-assistant-js-websocket copy in `app/vendor/haws/` and the unused npm dependency.
 
 - Removed the unused `home-assistant-js-websocket` npm dependency from `package.json` and `package-lock.json`; nothing imports it.
 
 - Removed the unused copy of home-assistant-js-websocket in `app/vendor/haws/` (nothing loaded it; the Home Assistant add-on uses its own small client). Its row in the third-party notices and its README credit are removed. Service worker cache bumped to `miku-v0.1.0-12`.
-
-### Added
 
 - First-run question: a visible "Decide later" button, the third button in the dialog. It does exactly what Escape does: saves nothing, closes the question and asks again next launch. The dialog text and announcement mention it. Service worker cache bumped to `miku-v0.1.0-11`. Not yet tested with real Orca or braille.
 
@@ -18,8 +30,6 @@
 - Tests use a mock Home Assistant on 127.0.0.1 (unit, 34 end-to-end checks, pa11y with the settings open). Not yet tested with a real Home Assistant, a Cast speaker, Orca or braille.
 - One-time first-run question: "Do you use a screen reader?" with two large word buttons, Yes and No. It appears only when no choice is saved. Yes turns on "Let my screen reader read replies" (Miku's voice off for replies, no double speech; braille still gets every reply once). No keeps Miku's voice on. Escape means decide later: nothing is saved and it asks again next launch. A native modal dialog (labelled and described), focus moves in on open and back after, and the page behind cannot take focus, and the question is announced through the live region, not by Miku's voice. `?screenreader=1` skips the question and saves nothing. You can change the answer later in Settings. Not yet tested with real Orca or braille.
 - Service worker cache bumped to `miku-v0.1.0-10`.
-
-### Changed
 
 - Screen reader default: opening the app with `?screenreader=1` in the address (a bookmark or shortcut) starts with "Let my screen reader read replies" on, so only the screen reader speaks and braille still gets every reply once. A saved choice is never overridden, the default is not saved, and Miku's voice can be turned back on. Browsers cannot detect a screen reader, so nothing is guessed. Help text and tests updated. Not yet tested with real Orca or braille.
 - Status page and README updated for v0.1.1-beta; service worker cache bumped to `miku-v0.1.0-7`.

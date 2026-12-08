@@ -42,6 +42,11 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0-alpha" date="2026-12-08" type="development">
+      <description>
+        <p>Optional Home Assistant add-on (off by default), and a first-run question that asks whether you use a screen reader.</p>
+      </description>
+    </release>
     <release version="0.1.1-beta" date="2026-12-08" type="development">
       <description>
         <p>Replies now reach braille displays when Miku's voice is on. One speaking speed everywhere, and the avatar reacts to listening, thinking and speaking.</p>
