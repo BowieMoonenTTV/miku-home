@@ -36,6 +36,16 @@ The server holds no token. It forwards only these requests, only to `MIKU_HA_URL
 
 Requests from other websites are refused.
 
+## Piper voice and Cast speakers
+
+Under *Where Miku's voice plays when Home Assistant is on*:
+
+- *On this device, with this device's voice*: the default.
+- *On this device, with Home Assistant's voice (Piper)*: Home Assistant makes the audio and this device plays it. Screen reader mode turns it off, so there is no double speech.
+- *On a speaker in my home (Cast or Google Home)*: press *Find speakers*, choose one in the *Speaker* list, then press *Say hi on the speaker* to test it. Replies then play on that speaker, and each one gets a caption such as "Played on Living Room speaker."
+
+The voice entity is usually `tts.piper`. See [speech-servers.md](speech-servers.md).
+
 ## Direct, for your own tailnet build only
 
 Choose *Directly at the address below* and type your Home Assistant address. This only works in a copy of Miku Home built to allow that address:

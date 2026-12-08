@@ -11,6 +11,10 @@ Every phase has exit criteria and an **accessibility gate**. A phase is not done
 
 - Exit: app talks to the user's Home Assistant Assist pipeline; Piper voice through HA; "say hi" plays on a Google Home / Cast speaker with a caption.
 - A11y gate: every HA action is confirmed in captions; errors are spoken and captioned; token entry usable with a screen reader.
+- Status (8 December 2026): code merged, off by default, tested in CI only against a mock Home Assistant.
+  - Done in code: Assist through `conversation/process`; Piper through Home Assistant on this device; "say hi" on a Cast or Google Home speaker with a caption; the local relay in `server/server.js`, so the CSP is unchanged.
+  - Gate, automated: confirmations and errors are captioned, announced once and spoken; the token field has a label, a password field, a Show token toggle and inline error text; axe and pa11y report 0 with the settings open.
+  - Still open: a real Home Assistant, a real Cast speaker, and an Orca and braille walkthrough by Bowie. The Android app and Flatpak stay offline until Bowie decides.
 
 ## v0.3 Whisper and Ollama on the CyberPower PC
 
