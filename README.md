@@ -86,7 +86,7 @@ How the v0.1.0-beta files were made: the CI release build for the `v0.1.0-beta` 
 
 Check downloads against `SHA256SUMS` on the release page.
 
-See the [Installation wiki page](docs/wiki/Installation.md).
+See the [Download and install wiki page](docs/wiki/Download-and-Install.md).
 
 ## Architecture
 
