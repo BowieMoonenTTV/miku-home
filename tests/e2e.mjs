@@ -125,6 +125,70 @@ check("axe-core WCAG 2.2 AA + best practice: 0 violations", axe.v.length === 0, 
   await tctx.close();
 }
 
+// Screen reader default: a page address with ?screenreader=1 starts in screen reader mode
+// (only the screen reader speaks, plus braille), without overriding a saved choice.
+{
+  const initFake = () => {
+    window.__spoken = []; window.__liveWrites = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      const live = document.getElementById("reply-live");
+      new MutationObserver(() => { const t = live.textContent; if (t) window.__liveWrites.push(t); }).observe(live, { childList: true, characterData: true, subtree: true });
+    });
+    const voice = { name: "Fake local voice", lang: "en-US", localService: true, voiceURI: "fake-local", default: true };
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { getVoices: () => [voice], speak: (u) => { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 10); },
+      cancel: () => {}, addEventListener: () => {}, removeEventListener: () => {}, speaking: false } });
+  };
+  const open = async (url, savedPrefs) => {
+    const c = await browser.newContext();
+    await c.addInitScript(initFake);
+    if (savedPrefs) await c.addInitScript((v) => { if (!localStorage.getItem("miku.prefs")) localStorage.setItem("miku.prefs", v); }, savedPrefs);
+    const pg = await c.newPage();
+    pg.on("request", (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u); });
+    pg.on("pageerror", (e) => consoleErrors.push(e.message));
+    await pg.goto(url, { waitUntil: "networkidle" });
+    await pg.waitForFunction(() => !/starting/.test(document.getElementById("mode-status").textContent));
+    return { c, pg };
+  };
+  const reply = async (pg) => { await pg.fill("#text-input", "say hi"); await pg.press("#text-input", "Enter"); await pg.waitForSelector("#caption-log li:nth-child(2)"); await pg.waitForTimeout(400);
+    return pg.evaluate(() => ({ spoken: window.__spoken.length, live: window.__liveWrites.filter((t) => /Hi Bowie/.test(t)).length, prefs: localStorage.getItem("miku.prefs") })); };
+  const boxes = (pg) => pg.evaluate(() => ({ sr: document.getElementById("sr-toggle").checked, speak: document.getElementById("speak-toggle").checked }));
+
+  // 1. Fresh profile, screen reader address: setting on, Miku silent, one live-region write.
+  let { c, pg } = await open(base + "?screenreader=1");
+  let b = await boxes(pg), r = await reply(pg);
+  check("screen reader address, fresh profile: setting is on and Miku's voice is off", b.sr && !b.speak, JSON.stringify(b));
+  check("screen reader address, fresh profile: no app voice and exactly one live-region write", r.spoken === 0 && r.live === 1, JSON.stringify(r));
+  check("screen reader address: the default is not saved as a choice", !/"sr"|"speak"/.test(r.prefs || ""), r.prefs);
+  // 2. The user turns Miku's voice back on: that is saved and wins on the next visit.
+  await pg.check("#speak-toggle");
+  b = await boxes(pg);
+  check("user can turn Miku's voice back on", !b.sr && b.speak, JSON.stringify(b));
+  await pg.goto(base + "?screenreader=1", { waitUntil: "networkidle" });
+  b = await boxes(pg);
+  check("saved choice (voice on) beats the screen reader address after reload", !b.sr && b.speak, JSON.stringify(b));
+  await c.close();
+  // 3. Saved explicit choices are respected.
+  ({ c, pg } = await open(base + "?screenreader=1", JSON.stringify({ speak: true })));
+  b = await boxes(pg); r = await reply(pg);
+  check("saved choice speak=true is respected: setting off, Miku speaks", !b.sr && b.speak && r.spoken >= 1, JSON.stringify({ b, r }));
+  check("saved choice speak=true: reply still reaches the live region once", r.live === 1, JSON.stringify(r));
+  await c.close();
+  ({ c, pg } = await open(base + "?screenreader=1", JSON.stringify({ sr: false })));
+  b = await boxes(pg);
+  check("saved choice sr=false is respected", !b.sr, JSON.stringify(b));
+  await c.close();
+  ({ c, pg } = await open(base, JSON.stringify({ sr: true, speak: false })));
+  b = await boxes(pg);
+  check("saved screen reader mode stays on without the address", b.sr && !b.speak, JSON.stringify(b));
+  await c.close();
+  // 4. No signal, no saved choice: Miku's voice stays the default.
+  ({ c, pg } = await open(base));
+  b = await boxes(pg); r = await reply(pg);
+  check("no signal, fresh profile: Miku's voice is on and the setting is off", !b.sr && b.speak && r.spoken >= 1 && r.live === 1, JSON.stringify({ b, r }));
+  await c.close();
+}
+
 // BUG-01: if Miku's voice fails, the reply is still announced, and still only once.
 {
   const ectx = await browser.newContext();
