@@ -14,13 +14,15 @@ const firstRunSavedNo = () => { try { if (!localStorage.getItem("miku.prefs")) l
 const browser = await chromium.launch({ executablePath: exe, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--no-sandbox"] });
 const ctx = await browser.newContext({ permissions: ["microphone"] });
 await ctx.addInitScript(firstRunSavedNo);
-// Exercise the no-local-voice fallback deterministically, including on Windows
+// Exercise the empty getVoices() Android fallback deterministically, including on Windows
 // hosts that have system voices. Separate contexts below test local/native TTS.
 await ctx.addInitScript(() => {
+  window.__defaultSpoken = [];
+  window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
     getVoices: () => [], speaking: false, pending: false,
-    cancel() {}, addEventListener() {}, removeEventListener() {},
-    speak() { throw new Error("No local voice should be used in this fixture"); },
+    cancel() {}, resume() {}, addEventListener() {}, removeEventListener() {},
+    speak(u) { window.__defaultSpoken.push({ text: u.text, lang: u.lang, voice: u.voice || null }); setTimeout(() => u.onend && u.onend(), 10); },
   } });
 });
 const page = await ctx.newPage();
@@ -518,6 +520,89 @@ check("no console errors", consoleErrors.filter((e) => !/^Failed to load resourc
   pg = await open(c4);
   check("later visit without the address: the question is asked (URL default was not saved)", await shown(pg));
   await c4.close();
+}
+
+
+// v0.2.1-alpha Android voice & UX hotfix e2e checks
+{
+  // A. Android localService=false voices + empty getVoices() fallback + voiceschanged refresh
+  const actx = await browser.newContext();
+  await actx.addInitScript(firstRunSavedNo);
+  await actx.addInitScript(() => {
+    window.__androidSpoken = [];
+    let stage = 0;
+    const listeners = [];
+    const androidVoices = [
+      { name: "Android English", lang: "en-US", voiceURI: "android-en", localService: false, default: true },
+    ];
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      getVoices: () => (stage === 0 ? [] : androidVoices),
+      speaking: false, pending: false,
+      cancel() {}, resume() {},
+      addEventListener: (ev, fn) => { if (ev === "voiceschanged") listeners.push(fn); },
+      removeEventListener() {},
+      speak(u) { window.__androidSpoken.push({ text: u.text, voice: u.voice ? u.voice.voiceURI : null, lang: u.lang }); setTimeout(() => u.onend && u.onend(), 10); },
+    } });
+    window.__triggerAndroidVoices = () => { stage = 1; listeners.forEach((f) => f()); };
+  });
+  const ap = await actx.newPage();
+  ap.on("request", (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u); });
+  ap.on("pageerror", (e) => consoleErrors.push(e.message));
+  await ap.goto(base, { waitUntil: "networkidle" });
+  await ap.waitForFunction(() => !/starting/.test(document.getElementById("mode-status").textContent));
+
+  // Proactive launch greeting is captioned immediately
+  const firstCap = await ap.textContent("#caption-log li:first-child");
+  check("hotfix: proactive launch greeting explains local-only / no phoning home", /local-only/i.test(firstCap) && /no phoning home/i.test(firstCap), firstCap);
+  // Empty getVoices() still shows Device default voice and speaks when user sends a message
+  const modeBefore = await ap.textContent("#mode-status");
+  check("hotfix: empty getVoices() shows device default voice (not captions-only)", /device default voice/i.test(modeBefore) && !/No on-device voice found/.test(modeBefore), modeBefore);
+  await ap.fill("#text-input", "what is the weather today"); await ap.press("#text-input", "Enter");
+  await ap.waitForTimeout(250);
+  const wCap = await ap.textContent("#caption-log li:last-child");
+  check("hotfix: 'what is the weather today' gets honest offline reply, not date", /no internet|offline|locally/i.test(wCap) && !/Today is /.test(wCap), wCap);
+  check("hotfix: empty getVoices() still calls speechSynthesis.speak() with default system voice", (await ap.evaluate(() => window.__androidSpoken.length)) >= 1);
+
+  await ap.fill("#text-input", "what else has happened today and the news"); await ap.press("#text-input", "Enter");
+  await ap.waitForTimeout(250);
+  const nCap = await ap.textContent("#caption-log li:last-child");
+  check("hotfix: 'what else has happened today and the news' gets honest offline reply, not date", /no internet|offline|locally/i.test(nCap) && !/Today is /.test(nCap), nCap);
+
+  // Trigger voiceschanged with Android localService=false voice
+  await ap.evaluate(() => window.__triggerAndroidVoices());
+  await ap.waitForTimeout(100);
+  const voiceVal = await ap.inputValue("#voice-select");
+  check("hotfix: Android localService=false voice populates picker via voiceschanged", voiceVal === "android-en", voiceVal);
+
+  // Silence auto-stop dropdown defaults to 3, persists 4 across reload, and playChime works safely
+  check("hotfix: silence auto-stop defaults to 3 seconds", (await ap.inputValue("#silence-select")) === "3");
+  await ap.selectOption("#silence-select", "4");
+  const chimeOk = await ap.evaluate(() => { window.__miku.playChime("start"); window.__miku.playChime("stop"); return true; });
+  check("hotfix: Web Audio start/stop chimes run cleanly without errors", chimeOk);
+  await ap.reload({ waitUntil: "networkidle" });
+  check("hotfix: silence auto-stop choice persists after reload", (await ap.inputValue("#silence-select")) === "4");
+  await actx.close();
+
+  // B. First-run No immediately speaks the launch greeting aloud; First-run Yes stays silent & announces once
+  const fctx = await browser.newContext();
+  await fctx.addInitScript(() => {
+    window.__spoken = [];
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      getVoices: () => [{ name: "Android English", lang: "en-US", voiceURI: "android-en", localService: false, default: true }],
+      speaking: false, pending: false, cancel() {}, resume() {}, addEventListener() {}, removeEventListener() {},
+      speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 10); },
+    } });
+  });
+  const fp = await fctx.newPage();
+  await fp.goto(base, { waitUntil: "networkidle" });
+  await fp.waitForFunction(() => document.getElementById("sr-ask").open, null, { timeout: 3000 });
+  await fp.click("#sr-ask-no");
+  await fp.waitForTimeout(250);
+  const spokenWelcome = await fp.evaluate(() => window.__spoken.join(" "));
+  check("hotfix: tapping No on first-run immediately speaks Miku's local-only welcome aloud", /Miku Home/i.test(spokenWelcome) && /no phoning home/i.test(spokenWelcome), spokenWelcome);
+  await fctx.close();
 }
 
 await browser.close(); server?.close();

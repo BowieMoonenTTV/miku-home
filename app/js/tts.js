@@ -1,9 +1,11 @@
-// Text to speech using ONLY on-device voices.
-//   Browser / PWA / desktop: Web Speech API, voices with localService === true.
-//     Network voices (for example "Google US English" in Chrome) are never used.
-//   Android app (Capacitor WebView): the Android System WebView has no Web Speech API,
-//     so the app uses Android's own TextToSpeech engine through the bundled
-//     @capacitor-community/text-to-speech plugin, again with on-device voices only.
+// Text to speech using on-device voices (never making network requests from the app).
+//   Browser / PWA / desktop: Web Speech API. Prefer voices with localService === true when
+//     available (so desktop Chrome never picks a cloud voice like "Google US English").
+//     On Android Chrome / WebView, built-in Android TTS voices often report localService === false
+//     or getVoices() starts empty; fall back cleanly to available voices or the device's default
+//     system voice instead of muting Miku.
+//   Android app (Capacitor WebView): uses Android's own TextToSpeech engine through the bundled
+//     @capacitor-community/text-to-speech plugin (the APK has no INTERNET permission).
 // Every utterance, on every screen and in every app, goes through speak() below, so
 // one saved speed setting and one deterministically chosen voice apply to all of it.
 
@@ -17,6 +19,19 @@ export function clampRate(r) {
   const n = Number(r);
   if (r === null || r === undefined || r === "" || !Number.isFinite(n)) return DEFAULT_RATE;
   return Math.round(Math.min(MAX_RATE, Math.max(MIN_RATE, n)) * 10) / 10;
+}
+
+/**
+ * Prefer strictly local voices (localService === true) whenever any exist, so desktop browsers
+ * never pick a cloud voice. If none are flagged localService === true (common on Android Chrome
+ * and Android WebView for built-in OS voices), fall back to the available list instead of
+ * returning empty and muting Miku.
+ */
+export function selectAvailableVoices(voices) {
+  const list = Array.isArray(voices) ? voices : [];
+  if (!list.length) return [];
+  const local = list.filter((v) => v && v.localService === true);
+  return local.length ? local : list;
 }
 
 /**
@@ -75,9 +90,28 @@ export function engineName() {
 
 let nativeVoices = []; // [{name, lang, voiceURI, localService, default, index}]
 export function localVoices() {
-  if (nativeBridge()) return nativeVoices;
+  if (nativeBridge()) return selectAvailableVoices(nativeVoices);
   if (!(globalThis.window && "speechSynthesis" in window)) return [];
-  return speechSynthesis.getVoices().filter((v) => v.localService);
+  return selectAvailableVoices(speechSynthesis.getVoices() || []);
+}
+
+/** Unlock/resume speech synthesis inside a user interaction (important on Android & iOS). */
+export function unlockSpeech() {
+  if (nativeBridge()) return;
+  if (!(globalThis.window && "speechSynthesis" in window)) return;
+  try {
+    if (typeof speechSynthesis.resume === "function") speechSynthesis.resume();
+    // Touch getVoices() inside the user gesture so Android Chrome begins populating the list.
+    if (typeof speechSynthesis.getVoices === "function") speechSynthesis.getVoices();
+  } catch { /* ignore */ }
+}
+
+/** Subscribe to asynchronous voice list updates (returns an unsubscribe function). */
+export function onVoicesChanged(fn) {
+  if (nativeBridge() || !(globalThis.window && "speechSynthesis" in window) || typeof fn !== "function") return () => {};
+  const handler = () => fn(localVoices());
+  speechSynthesis.addEventListener?.("voiceschanged", handler);
+  return () => speechSynthesis.removeEventListener?.("voiceschanged", handler);
 }
 
 /** Resolves once voices have loaded (they load asynchronously, especially on Android). */
@@ -87,11 +121,11 @@ export async function whenVoicesReady({ timeout = 3000 } = {}) {
     for (let i = 0; i < 10 && !nativeVoices.length; i++) {
       try {
         const r = await cap.nativePromise("TextToSpeech", "getSupportedVoices", {});
-        nativeVoices = (r && r.voices || []).map((v, index) => ({ ...v, index })).filter((v) => v.localService);
+        nativeVoices = (r && r.voices || []).map((v, index) => ({ ...v, index }));
       } catch { /* engine still starting */ }
       if (!nativeVoices.length) await new Promise((res) => setTimeout(res, 300));
     }
-    return nativeVoices;
+    return selectAvailableVoices(nativeVoices);
   }
   if (!(globalThis.window && "speechSynthesis" in window)) return [];
   return new Promise((resolve) => {
@@ -112,15 +146,18 @@ let nativeRangeHandler = null;
 
 /**
  * Speak text with the one saved speed and the deterministically chosen voice.
- * Returns true if an on-device voice is speaking it, false if there is none (captions only).
+ * Falls back to the device's default system voice when speechSynthesis or Android TTS is
+ * available even if getVoices() has not populated yet.
+ * Returns true if speech started, false if no speech engine is available (captions only).
  * Callbacks: onStart(), onBoundary({ name: "word", charIndex, charLength }) with indexes
  * into the original text, onEnd(), onError(err).
  */
 export function speak(text, { voiceURI, rate, onStart, onBoundary, onEnd, onError } = {}) {
+  const engine = engineName();
+  const chunks = chunkText(text);
+  if (engine === "none" || !chunks.length) { onEnd && onEnd(); return false; }
   const voices = localVoices();
   const voice = pickVoice(voices, voiceURI);
-  const chunks = chunkText(text);
-  if (!voice || !chunks.length) { onEnd && onEnd(); return false; }
   const r = clampRate(rate);
   const id = ++session;
   const original = String(text);
@@ -142,7 +179,9 @@ export function speak(text, { voiceURI, rate, onStart, onBoundary, onEnd, onErro
         if (id !== session) return;
         nativeRangeHandler = (info) => { if (id === session && onBoundary) onBoundary({ name: "word", charIndex: offsets[i] + info.start, charLength: info.end - info.start }); };
         try {
-          await cap.nativePromise("TextToSpeech", "speak", { text: chunks[i], lang: voice.lang || "en-US", rate: r, pitch: 1, volume: 1, voice: voice.index, queueStrategy: 0 });
+          const opts = { text: chunks[i], lang: (voice && voice.lang) || "en-US", rate: r, pitch: 1, volume: 1, queueStrategy: 0 };
+          if (voice && typeof voice.index === "number") opts.voice = voice.index;
+          await cap.nativePromise("TextToSpeech", "speak", opts);
         } catch (e) { return end(e); }
       }
       end();
@@ -150,12 +189,13 @@ export function speak(text, { voiceURI, rate, onStart, onBoundary, onEnd, onErro
     return true;
   }
 
+  if (typeof window.SpeechSynthesisUtterance !== "function") { onEnd && onEnd(); return false; }
   const synth = window.speechSynthesis;
   const make = (chunk, i) => {
     const u = new SpeechSynthesisUtterance(chunk);
-    // Set voice AND lang: on Android Chrome the voice alone is sometimes ignored and the
-    // engine default (with a different natural speed) is used instead.
-    u.voice = voice; u.lang = voice.lang || "en-US";
+    // Set voice AND lang when a voice is selected; otherwise use the device's default en-US voice.
+    if (voice) { u.voice = voice; u.lang = voice.lang || "en-US"; }
+    else { u.lang = "en-US"; }
     u.rate = r; u.pitch = 1; u.volume = 1;
     if (i === 0) u.onstart = () => { if (id === session) onStart && onStart(); };
     if (onBoundary) u.onboundary = (e) => { if (id === session && e.name === "word") onBoundary({ name: "word", charIndex: offsets[i] + e.charIndex, charLength: e.charLength || 0 }); };
@@ -164,6 +204,7 @@ export function speak(text, { voiceURI, rate, onStart, onBoundary, onEnd, onErro
     return u;
   };
   const busy = synth.speaking || synth.pending;
+  try { synth.resume?.(); } catch { /* ignore */ }
   synth.cancel();
   // Chrome (especially Android) can drop, or reset the settings of, an utterance queued in
   // the same tick as cancel(). Give the engine a moment when something was playing.

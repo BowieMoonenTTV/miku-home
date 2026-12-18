@@ -1,6 +1,6 @@
 [package]
 name = "miku-home"
-version = "0.2.0-alpha"
+version = "0.2.1-alpha"
 description = "Accessible, local-first voice assistant"
 authors = ["BowieMoonenTTV"]
 license = "MIT"

@@ -360,3 +360,77 @@ test("local AI client: through the relay, success, sleeping, no relay and timeou
   const noRelay = createAiClient({ base: "http://x/ai/", fetch: async () => new Response("<html>not found</html>", { status: 404 }) });
   await assert.rejects(noRelay.status(), (e) => e.kind === "no-relay");
 });
+
+// ---- v0.2.1-alpha Android voice & UX hotfix unit tests ----
+import { selectAvailableVoices } from "../app/js/tts.js";
+import { welcomeGreeting } from "../app/js/replies.js";
+import { clampSilenceSeconds, createSilenceMonitor, DEFAULT_SILENCE_SECONDS } from "../app/js/stt.js";
+
+test("voice selection: prefers localService=true when present, falls back to localService=false on Android", () => {
+  const mixed = [
+    { name: "Local Voice", lang: "en-US", voiceURI: "local", localService: true },
+    { name: "Cloud Voice", lang: "en-US", voiceURI: "cloud", localService: false },
+  ];
+  assert.deepEqual(selectAvailableVoices(mixed).map((v) => v.voiceURI), ["local"]);
+
+  const androidOnly = [
+    { name: "Android TTS", lang: "en-US", voiceURI: "android-en", localService: false },
+    { name: "Android UK", lang: "en-GB", voiceURI: "android-uk", localService: false },
+  ];
+  assert.deepEqual(selectAvailableVoices(androidOnly).map((v) => v.voiceURI), ["android-en", "android-uk"]);
+  assert.deepEqual(selectAvailableVoices([]), []);
+});
+
+test("welcome greeting introduces Miku Home, local-only privacy, and how to start", () => {
+  const g = welcomeGreeting({ assistant: "Miku" });
+  assert.match(g, /Miku Home/i);
+  assert.match(g, /local/i);
+  assert.match(g, /no phoning home/i);
+  assert.match(g, /Speak|type/i);
+});
+
+test("standalone replies: weather today and news today get honest offline answers, not the date", () => {
+  const now = new Date(2026, 11, 18, 9, 5);
+  const w = localReply("what is the weather today", { now });
+  assert.match(w, /offline|no internet|locally/i);
+  assert.doesNotMatch(w, /Today is /);
+
+  const n = localReply("what else has happened today and the news", { now });
+  assert.match(n, /offline|no internet|locally/i);
+  assert.doesNotMatch(n, /Today is /);
+
+  for (const q of ["what date is it", "what's today's date", "what day is it", "today", "date"]) {
+    assert.match(localReply(q, { now }), /^Today is /, `expected date reply for "${q}"`);
+  }
+});
+
+test("silence auto-stop: clampSilenceSeconds validates 0, 2, 3, 4 with default 3", () => {
+  assert.equal(DEFAULT_SILENCE_SECONDS, 3);
+  assert.equal(clampSilenceSeconds(undefined), 3);
+  assert.equal(clampSilenceSeconds("2"), 2);
+  assert.equal(clampSilenceSeconds("3"), 3);
+  assert.equal(clampSilenceSeconds("4"), 4);
+  assert.equal(clampSilenceSeconds("0"), 0);
+  assert.equal(clampSilenceSeconds("99"), 3);
+  assert.equal(clampSilenceSeconds("bad"), 3);
+});
+
+test("silence monitor: fires after silenceMs of quiet once speech is heard, and never fires when off", () => {
+  let t = 1000;
+  let fired = 0;
+  const mon = createSilenceMonitor({ silenceMs: 3000, onTimeout: () => { fired++; }, now: () => t });
+  mon.markActivity();
+  t = 3999; assert.equal(mon.tick(), false); assert.equal(fired, 0);
+  t = 4000; assert.equal(mon.tick(), true); assert.equal(fired, 1);
+  // Idempotent after firing
+  t = 9000; assert.equal(mon.tick(), false); assert.equal(fired, 1);
+
+  let offFired = 0;
+  const offMon = createSilenceMonitor({ silenceMs: 0, onTimeout: () => { offFired++; }, now: () => t });
+  offMon.markActivity();
+  t = 999999; assert.equal(offMon.tick(), false); assert.equal(offFired, 0);
+});
+
+test("versionCode: 0.2.1-alpha maps to 20110", () => {
+  assert.equal(versionCode("0.2.1-alpha"), 20110);
+});

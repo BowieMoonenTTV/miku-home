@@ -7,6 +7,19 @@
 - Local AI on the CyberPower PC, off by default (v0.3, first increment): Settings has "Local AI on the CyberPower PC" with a model name, Save and "Check the CyberPower PC". It reaches Ollama only through the local Miku Home server started with `MIKU_OLLAMA_URL`, so the security policy does not change. Checking, waiting, awake, asleep and fallback states are captioned and announced once. If the CyberPower PC is asleep, slow or not set up, Miku says so and answers on this device. Tested only against a mock Ollama server; not yet tried on the real CyberPower PC or with Orca or braille.
 - `server/server.js` local AI relay: forwards only `GET api/tags`, `POST api/generate` and `POST api/chat` to the one Ollama address, passes no cookies or authorization, turns streaming off, limits request size, and answers "sleeping" (503) or "timeout" (504) instead of failing. Service worker cache bumped to `miku-v0.2.0-3`.
 
+## [0.2.1-alpha] - 2026-12-18 (prerelease, Android phone hotfix, automated tests only — awaiting re-test on real Android phone, Orca, braille, TalkBack, Home Assistant and CyberPower PC)
+
+### Fixed
+
+- Android silent voice bug ("No on-device voice found: captions only"): `app/js/tts.js` still prefers `localService === true` voices when present (so desktop browsers never pick cloud voices), and now falls back cleanly to available voices or the device's default system voice when Android Chrome / WebView reports `localService === false` or an initially empty `getVoices()` list. Speech synthesis unlocks on user interaction (including tapping "No" on the first-run dialog, Speak, or Send), and listens to `voiceschanged` to refresh the voice picker. Screen reader mode still keeps Miku's voice muted.
+- Standalone "today" date matcher bug: tightened the date matcher in `app/js/replies.js` so questions like "what is the weather today" or "what else has happened today and the news" no longer reply with today's date, and added honest offline replies explaining Miku Home runs locally without internet.
+
+### Added
+
+- Proactive launch greeting: Miku introduces Miku Home on launch, explains that everything runs locally on this device with no phoning home, and invites the user to speak or type right away. Tapping "No" on the first-run screen-reader dialog immediately unlocks mobile speech and speaks the welcome aloud; tapping "Yes" announces it once via the accessible live region with no double speech.
+- Hands-free accessible mobile voice input: configurable auto-stop after silence in Settings (default 3 seconds, with 2 seconds, 3 seconds, 4 seconds, and Off / manual stop) plus gentle local Web Audio API start and stop chimes (pure oscillator tones, zero external assets, CSP-safe).
+- Service worker cache bumped to `miku-v0.2.1-1`; Android versionCode bumped to `20110`.
+
 ## [0.2.0-alpha] - 2026-12-08 (prerelease, unsigned desktop builds, not yet tested with Orca, braille, TalkBack, a real Home Assistant or a Cast speaker)
 
 ### Added
