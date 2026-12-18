@@ -1,31 +1,36 @@
 ---
 title: Installation
-last_reviewed: 2026-10-25
-owner: Miku (weekly review)
+last_reviewed: 2026-12-18
 ---
 
 # Installation
 
+Short install steps for each platform. Download links, checksums, and the older releases are on [[Download-and-Install|Download and install]].
+
+The newest release is [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha), a prerelease. None of these files has been tested yet on a real phone or computer, or with Orca, TalkBack, VoiceOver, or braille.
+
 ## Web app (recommended, free)
 
-Open the staging link from the README on your phone or computer and choose *Install* / *Add to Home Screen*. Works offline after the first load. The mic needs HTTPS.
+Open <https://bowiemoonenttv.github.io/miku-home/>, or the staging mirror <https://miku-home.vercel.app/>, and choose Install or Add to Home Screen. It works offline after the first load. The microphone needs HTTPS.
+
+The optional Home Assistant and local AI features only work when you open the app from your own Miku Home server on your home network or Tailscale. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
 
 ## Android APK
 
-Download `miku-home-<version>.apk` from the [Releases page](https://github.com/BowieMoonenTTV/miku-home/releases), allow your browser to install unknown apps, open the file. Controls are labelled for TalkBack (not yet tested on a real phone). Allow the microphone when asked.
+Download `miku-home-0.2.0-alpha.apk` from the [v0.2.0-alpha release](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha), allow your browser to install unknown apps, and open the file. Allow the microphone when asked. The app has no INTERNET permission and backup is off, so it works offline and cannot reach Home Assistant or the CyberPower PC.
 
 ## Linux Flatpak
 
-Download the `.flatpak` bundle and run `flatpak install --user miku-home-<version>.flatpak`. It is not on Flathub.
+Download `miku-home-0.2.0-alpha.flatpak` and run `flatpak install --user miku-home-0.2.0-alpha.flatpak`. The sandbox has no network, on purpose. It is not on Flathub.
 
 ## Windows, macOS, Linux desktop (Tauri)
 
-Unsigned for now. See [signing](../signing.md) for the SmartScreen and Gatekeeper steps.
+The AppImage, Windows installer, and macOS disk image are unsigned for now. See [signing](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/signing.md) for the SmartScreen and Gatekeeper steps.
 
 ## Steam Deck / SteamOS
 
-Desktop Mode, open the web app in a browser and install it, or add the browser as a non-Steam game with the app URL. Orca and braille on SteamOS are not update-safe.
+In Desktop Mode, open the web app in a browser and install it, or add the browser as a non-Steam game with the app URL. Orca and braille on SteamOS are not update-safe.
 
 ## Self-host
 
-`npm ci && npm start`, or copy `app/` to any static web server with HTTPS.
+`npm ci && npm start`, or copy `app/` to any static web server with HTTPS. To use Home Assistant or the local AI, start the server with `MIKU_HA_URL` or `MIKU_OLLAMA_URL`. See [[Building-from-Source|Building from source]].
