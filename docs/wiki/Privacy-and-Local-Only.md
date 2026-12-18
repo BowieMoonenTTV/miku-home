@@ -1,0 +1,65 @@
+---
+title: Privacy and local only
+last_reviewed: 2026-12-08
+---
+
+# Privacy and local only
+
+The privacy notice in the app is a draft in plain language. It says it is not legal advice. The short version in `PRIVACY.md` is: no data leaves your device or your own server. BowieMoonen and contributors do not receive anything from the app.
+
+`PRIVACY.md` was last updated on 25 October 2026. The behaviour below is what the current source does.
+
+## Speech and replies
+
+When you press Speak, Vosk in the browser processes the audio on the device. The privacy notice says the audio is not recorded to disk and is not sent anywhere. The speech model is loaded from the same site that served the app.
+
+Spoken replies use only voices the system marks as on-device (`localService`). A network voice, such as one the code comment names "Google US English" in Chrome, is filtered out. The unit test checks that a saved voice and a default English voice are chosen, and the end-to-end test checks that a voice marked `localService: false` is not used. If no local voice exists, replies stay in captions and the mode line says so.
+
+## What stays on the device
+
+The privacy notice and the code store these things in the browser on this device:
+
+- Settings, under the local storage key `miku.prefs`. That object can hold the voice, the speaking speed, whether Miku's voice is on, whether screen reader mode is on, and whether the avatar is on.
+- The Home Assistant token, only if you save one, under `miku.haToken`. It is sent only to the Home Assistant address in `app/js/config.js`.
+- The error log, under `miku.crashLog`, at most 50 entries. The log stores the time, a short kind, the error message, and a source location. The code comment says it does not store audio, transcripts, or what you typed. Messages are scrubbed: an email-shaped token becomes `[email]`, and an `http` address becomes `[url]`. Each stored message is cut at 500 characters.
+- Captions, in the page, until you clear them or close the page.
+- The speech model, in the browser cache, after the first download from this origin.
+
+Clearing the site's data in the browser removes the stored items. The privacy notice says that.
+
+The error log can be viewed, copied, or saved as `miku-home-error-log.txt`. It is not sent. To report a problem, you copy it yourself and attach it to a GitHub issue.
+
+## What the app does not do
+
+`PRIVACY.md` says there are no accounts, no analytics, no ads, no crash reporting service, no CDNs, no web fonts, and no third-party scripts. The Content Security Policy allows the app's own origin plus addresses you add. The end-to-end test fails if the page requests any other origin.
+
+The in-app support link opens `SUPPORT.md` on GitHub only when you choose it. `SUPPORT.md` says the app never asks for money and never contacts a payment site, and that no donation link is active yet.
+
+## Optional servers you configure
+
+If `haUrl` is set and a token is saved, your text is sent to that Home Assistant. If `ollamaUrl` is set, your text is sent to that Ollama address. The privacy page says those servers are yours. With both addresses empty, as in the published config, those requests are not made.
+
+If you rebuild the Content Security Policy with your own server addresses (`npm run csp` with `MIKU_CONNECT` set), `docs/vercel.md` says not to deploy that build to the public mirror.
+
+## Hosting
+
+If you open a hosted copy, that host serves the files and may keep its own server logs, such as an IP address and a time, under its own policy. `PRIVACY.md` names GitHub Pages and a preview host. After the first load, the app can work offline. To avoid a host, run it yourself. See [[Building-from-Source|Building from source]].
+
+Checked on 8 December 2026:
+
+- GitHub Pages at <https://bowiemoonenttv.github.io/miku-home/> was serving `sw.js` cache `miku-v0.1.0-6`. The response headers that were checked did not include Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy, or Permissions-Policy. The HTML file in the repo includes a Content-Security-Policy meta tag. `docs/vercel.md` says GitHub Pages relies on that meta tag.
+- The Vercel mirror's response headers, on the same check, did not include those headers either. Its `sw.js` cache name was `miku-v0.1.0-4`, which is older than `app/sw.js` on main. The changelog says the mirror has to be redeployed to pick up `app/vercel.json`.
+
+The local server and `app/vercel.json` set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self), camera=(), geolocation=()`, and `Cross-Origin-Opener-Policy: same-origin`. The Vercel file also sets `X-Frame-Options: DENY` and adds `frame-ancestors 'none'` to the policy. A unit test checks that the Vercel policy matches the meta tag plus `frame-ancestors 'none'`.
+
+## Android backup
+
+Current Android source turns backup off (`allowBackup=false` and related extraction rules). A Home Assistant token stored in the app is not copied to Google's cloud backup or to a new phone. The v0.1.0-beta APK predates that note in the changelog. Whether that older APK file has backup enabled is Not yet verified from the file itself. The changelog lists the backup change under 0.1.1-beta, and no 0.1.1-beta APK was on the release page when this page was written.
+
+## Children
+
+`PRIVACY.md` says the app collects nothing, so there is nothing to collect from children.
+
+## Contact
+
+Open an issue at <https://github.com/BowieMoonenTTV/miku-home/issues>. For a security report, use the private vulnerability report on the Security tab. `SECURITY.md` says not to open a public issue for a vulnerability. Supported scope is the latest release only.
