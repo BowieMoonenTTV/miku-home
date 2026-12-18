@@ -44,3 +44,54 @@ Every phase has exit criteria and an **accessibility gate**. A phase is not done
 
 - Exit: all above stable for 30 days; docs complete; signed Windows and macOS builds if funded.
 - A11y gate: an external accessibility review or community testing round with blind users.
+
+## Shipped and verified today
+
+Status (18 December 2026). "Verified" here means merged and checked by automated tests. It does not mean tested with real people or real assistive devices.
+
+- [Pull request 28](https://github.com/BowieMoonenTTV/miku-home/pull/28) was merged into `main` at `44a16f3` on 18 December 2026. It is live on the staging mirror, <https://miku-home.vercel.app>, which serves service worker cache `miku-v0.2.1-2`.
+- Morse code vibration replies (opt-in, off by default): replies vibrate in International Morse code, with Slow, Medium or Fast speed, and Test and Stop buttons.
+- Haptic status alerts (opt-in, off by default): different short vibrations for listening started, reply ready, and error or attention.
+- Visual reply alert (opt-in, off by default): a calm, high-contrast "New reply" banner that never blinks. It is a visual alert only and does not recognise sign language.
+- ALS and Switch Access Helper (opt-in, off by default): nine built-in quick phrases and custom phrases saved on the device, single-switch auto-scan, eye-gaze dwell click, a tremor guard for accidental repeat taps, extra-spaced large buttons, and no timeouts.
+- The Android build adds the normal `VIBRATE` permission. `INTERNET` stays removed. No new Android download has been released with these changes yet. The newest release is still v0.2.1-alpha, which came before pull request 28.
+- Automated tests: unit, end-to-end with axe, and pa11y passed in CI with zero accessibility errors.
+- Still pending on real hardware: testing on real phones, with Orca, TalkBack, VoiceOver and braille displays, and with real switches and eye trackers.
+
+## 5-to-10-year long-term vision (planned, not built yet)
+
+This section is Bowie's planned long-term direction for Miku Home. Nothing in it is built or shipped today unless an earlier section says so. Each item still has to pass its accessibility gate on real devices before it counts as done.
+
+### Permanent core guarantees
+
+- MIT licensed and free, with no ads, no accounts and no paid tiers.
+- Local-only: speech, replies and settings stay on the user's own devices and home servers.
+- Zero cloud and zero telemetry: no analytics, no tracking and no outside services.
+- Remote access only through Tailscale, on the user's own tailnet.
+
+### Cross-platform store and device parity
+
+Planned once the real-device accessibility gates pass for each build:
+
+- Google Play for Android.
+- Apple App Store and iOS, with VoiceOver.
+- Flathub for Linux (parked, owner Bowie).
+- winget for Windows and Homebrew for macOS.
+- Raspberry Pi kiosks and voice satellites.
+- Steam Deck, including Decky.
+
+### Deeper local-only assistive technology
+
+- Speech-impediment-tolerant local voice models, so speech recognition works better for people who speak differently, with a typed fallback always available.
+- Full parity for braille displays, Orca, TalkBack and VoiceOver, so every feature works the same with each of them.
+- Home Assistant and local Ollama or local AI home control, all on the user's own hardware.
+- Expanded ALS, switch, eye-gaze and tremor-safe AAC communication.
+- Expanded haptic and Morse code communication.
+
+### Future on-device ASL and camera accessibility research
+
+- Future research only: on-device, local-only American Sign Language (ASL) and camera-based accessibility. This is not built today. The current visual reply alert does not use a camera and does not recognise sign language.
+
+### Paid disabled-led testing and contributor program
+
+- A formal, paid testing and contributor program led by disabled people, so blind, deaf, motor-impaired and speech-impaired users co-design and verify every release on real hardware.
