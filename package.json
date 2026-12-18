@@ -1,6 +1,6 @@
 {
   "name": "miku-home",
-  "version": "0.1.0",
+  "version": "0.2.1-alpha",
   "description": "Accessible, local-first, open-source voice assistant (PWA).",
   "directories": {
     "test": "tests"

@@ -1,7 +1,7 @@
 import { config } from "./config.js";
-import { localReply } from "./replies.js";
-import { speak, stopSpeaking, whenVoicesReady, localVoices, pickVoice, clampRate, engineName } from "./tts.js";
-import { sttSupported, startListening } from "./stt.js";
+import { localReply, welcomeGreeting } from "./replies.js";
+import { speak, stopSpeaking, whenVoicesReady, localVoices, pickVoice, clampRate, engineName, unlockSpeech, onVoicesChanged } from "./tts.js";
+import { sttSupported, startListening, clampSilenceSeconds, playChime } from "./stt.js";
 import { setupFirstRun, firstRunNeeded } from "./first-run.js";
 import { installLocalCrashLog, logAsText, clearLog, record } from "./crash.js";
 import { setupHa } from "./ha-ui.js";
@@ -11,7 +11,7 @@ installLocalCrashLog();
 const $ = (id) => document.getElementById(id);
 const els = {
   mode: $("mode-status"), speak: $("speak-btn"), speakState: document.querySelector(".speak-state"), input: $("text-input"), send: $("send-btn"),
-  log: $("caption-log"), repeat: $("repeat-btn"), clear: $("clear-btn"), voice: $("voice-select"), rate: $("rate-input"),
+  log: $("caption-log"), repeat: $("repeat-btn"), clear: $("clear-btn"), voice: $("voice-select"), silence: $("silence-select"), rate: $("rate-input"),
   rateOut: $("rate-value"), speakToggle: $("speak-toggle"), srToggle: $("sr-toggle"), replyLive: $("reply-live"), avatarToggle: $("avatar-toggle"), stage: $("avatar-stage"),
   axe: $("axe-btn"), axeOut: $("axe-result"), sttStatus: $("stt-status"), crashView: $("crash-view"), crashText: $("crash-text"),
   crashCopy: $("crash-copy"), crashExport: $("crash-export"), crashClear: $("crash-clear"), avatarState: $("avatar-state"),
@@ -22,6 +22,7 @@ let stopRec = null;
 let avatar = null;
 let ha = null;
 let ai = null;
+let greeted = false;
 
 const prefs = JSON.parse(localStorage.getItem("miku.prefs") || "{}");
 function savePrefs() { localStorage.setItem("miku.prefs", JSON.stringify(prefs)); }
@@ -115,14 +116,17 @@ function announce(text) {
 
 // The ONE place Miku speaks. Every reply (typed, spoken, repeated) uses the same saved
 // speed and the same voice, so the speaking speed is the same everywhere in the app.
-function respond(reply, { note = "", play = null, deviceVoice = true, noteWho = "Home Assistant" } = {}) {
+function respond(reply, { note = "", play = null, deviceVoice = true, noteWho = "Home Assistant", prefixAnnouncement = "", skipAnnounce = false } = {}) {
   lastReply = reply;
   addCaption(config.assistantName, reply);
   // A Home Assistant confirmation ("Done: Kitchen light.") is its own caption line and is part
   // of the same single announcement, so the screen reader hears both, once.
   if (note) addCaption(noteWho, note);
   // Always, and only once per reply: this is what reaches the screen reader and braille.
-  announce(config.assistantName + ": " + reply + (note ? " " + noteWho + ": " + note : ""));
+  if (!skipAnnounce) {
+    const body = config.assistantName + ": " + reply + (note ? " " + noteWho + ": " + note : "");
+    announce(prefixAnnouncement ? prefixAnnouncement + " " + body : body);
+  }
   const rate = clampRate(prefs.rate);
   if (avatar) avatar.setRate(rate);
   const appVoice = deviceVoice && els.speakToggle.checked && !els.srToggle.checked && (play || speak)(reply, {
@@ -130,8 +134,7 @@ function respond(reply, { note = "", play = null, deviceVoice = true, noteWho = 
     onStart: () => avatarState("speaking"),
     onBoundary: (e) => { if (avatar && e.name === "word") avatar.sayWord(reply.substr(e.charIndex, e.charLength || reply.slice(e.charIndex).search(/\s|$/))); },
     onEnd: () => avatarState("idle"),
-    // Already announced above, so a voice error must not announce the reply a second time.
-    onError: (err) => { record("tts", (err && (err.error || err.message)) || "speech failed"); avatarState("idle"); },
+    onError: (err) => { avatarState("idle"); record("tts", (err && (err.error || err.message)) || "speech failed"); els.sttStatus.textContent = "Miku's voice failed on this device; captions still work."; },
   });
   if (appVoice) { avatarState("speaking"); return; }
   // No app voice (screen reader mode, voice off, or no on-device voice): the avatar still
@@ -141,6 +144,13 @@ function respond(reply, { note = "", play = null, deviceVoice = true, noteWho = 
   avatarTimer = setTimeout(() => avatarState("idle"), Math.min(8000, 600 + words * 330 / rate));
 }
 
+function showLaunchGreeting({ speakAloud = false, prefixAnnouncement = "", skipAnnounce = false } = {}) {
+  if (greeted) return;
+  greeted = true;
+  const greeting = welcomeGreeting({ assistant: config.assistantName });
+  respond(greeting, { deviceVoice: speakAloud, prefixAnnouncement, skipAnnounce });
+}
+
 function setListening(on) {
   els.speak.setAttribute("aria-pressed", on ? "true" : "false");
   // The accessible name stays "Speak"; state is exposed only through aria-pressed.
@@ -148,18 +158,35 @@ function setListening(on) {
   avatarState(on ? "listening" : "idle");
 }
 
+async function stopListening({ auto = false } = {}) {
+  if (!stopRec) return;
+  const s = stopRec;
+  stopRec = null;
+  setListening(false);
+  playChime("stop");
+  els.sttStatus.textContent = auto ? "Paused after silence. Processing what you said…" : "Processing what you said…";
+  await s();
+}
+
 async function toggleListening() {
-  if (stopRec) { const s = stopRec; stopRec = null; setListening(false); els.sttStatus.textContent = "Processing what you said…"; await s(); return; }
+  unlockSpeech();
+  if (stopRec) { await stopListening({ auto: false }); return; }
   if (!sttSupported()) { els.sttStatus.textContent = "Voice input isn't available in this browser or page. Please type instead."; els.input.focus(); return; }
   stopSpeaking();
+  const silenceSec = clampSilenceSeconds(prefs.silenceSeconds);
   try {
     setListening(true);
     stopRec = await startListening({
+      silenceMs: silenceSec * 1000,
+      onAutoStop: () => { stopListening({ auto: true }); },
       onStatus: (m) => { els.sttStatus.textContent = m; },
       onPartial: () => { els.sttStatus.textContent = "Listening…"; },
       onFinal: (t) => { els.sttStatus.textContent = t ? "Heard you." : "I didn't hear anything. You can type instead."; if (t) handle(t); },
     });
-    els.sttStatus.textContent = "Listening. Press Speak again when you're done.";
+    playChime("start");
+    els.sttStatus.textContent = silenceSec > 0
+      ? `Listening. Press Speak again to stop, or pause for ${silenceSec} seconds.`
+      : "Listening. Press Speak again when you're done.";
   } catch (e) {
     stopRec = null; setListening(false); record("stt", e.message);
     els.sttStatus.textContent = "Voice input couldn't start (" + (e.name === "NotAllowedError" ? "microphone permission was denied" : e.message) + "). Please type instead.";
@@ -167,17 +194,27 @@ async function toggleListening() {
   }
 }
 
-function sendTyped() { const v = els.input.value; els.input.value = ""; handle(v); }
+function sendTyped() { unlockSpeech(); const v = els.input.value; els.input.value = ""; handle(v); }
 
 els.speak.addEventListener("click", toggleListening);
 els.send.addEventListener("click", sendTyped);
 els.input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendTyped(); } });
-els.repeat.addEventListener("click", () => { if (lastReply) respond(lastReply); else els.sttStatus.textContent = "There's no reply to repeat yet."; });
+els.repeat.addEventListener("click", () => { unlockSpeech(); if (lastReply) respond(lastReply); else els.sttStatus.textContent = "There's no reply to repeat yet."; });
 els.clear.addEventListener("click", () => { els.log.textContent = ""; els.sttStatus.textContent = "Captions cleared."; });
 // One speaking-speed setting, saved on this device, applied to every utterance.
 prefs.rate = clampRate(prefs.rate);
 els.rate.value = String(prefs.rate); els.rateOut.textContent = prefs.rate.toFixed(1) + " times";
 els.rate.addEventListener("input", () => { prefs.rate = clampRate(els.rate.value); els.rateOut.textContent = prefs.rate.toFixed(1) + " times"; savePrefs(); });
+// Auto-stop silence pause setting (default 3 seconds, generous for speech impediments).
+prefs.silenceSeconds = clampSilenceSeconds(prefs.silenceSeconds);
+if (els.silence) {
+  els.silence.value = String(prefs.silenceSeconds);
+  els.silence.addEventListener("change", () => {
+    prefs.silenceSeconds = clampSilenceSeconds(els.silence.value);
+    els.silence.value = String(prefs.silenceSeconds);
+    savePrefs();
+  });
+}
 // A web page cannot detect a screen reader, and guessing would silence Miku's voice for people
 // who do not use one. So screen reader mode starts on only when the page address says so
 // (for example a shortcut or bookmark ending in ?screenreader=1), and never over a choice the
@@ -187,6 +224,7 @@ const srAddress = new URLSearchParams(location.search).get("screenreader");
 els.srToggle.checked = prefs.sr === true || (!savedVoiceChoice && (srAddress === "1" || srAddress === "true"));
 els.speakToggle.checked = prefs.speak !== false && !els.srToggle.checked;
 els.speakToggle.addEventListener("change", () => {
+  unlockSpeech();
   prefs.speak = els.speakToggle.checked;
   if (els.speakToggle.checked && els.srToggle.checked) { els.srToggle.checked = false; prefs.sr = false; }
   savePrefs();
@@ -200,7 +238,7 @@ els.srToggle.addEventListener("change", () => {
 els.voice.addEventListener("change", () => { prefs.voice = els.voice.value; savePrefs(); });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { stopSpeaking(); if (ha) ha.stopAudio(); avatarState("idle"); if (stopRec) toggleListening(); return; }
+  if (e.key === "Escape") { stopSpeaking(); if (ha) ha.stopAudio(); avatarState("idle"); if (stopRec) stopListening({ auto: false }); return; }
   if (!(e.altKey && e.shiftKey)) return;
   const k = e.code;
   if (k === "KeyS") { e.preventDefault(); toggleListening(); }
@@ -255,29 +293,46 @@ els.axe.addEventListener("click", async () => {
   els.axeOut.textContent = r.violations.length ? `${r.violations.length} issue types found: ${r.violations.map((v) => v.id).join(", ")}` : `No automatic accessibility issues found (${r.passes.length} checks passed).`;
 });
 
-async function detectMode() {
+function renderVoiceAndMode(voices) {
   const parts = [];
   if (ha && ha.active()) parts.push(ha.label());
   if (ai && ai.active()) parts.push("Local AI (CyberPower PC)");
   else if (config.ollamaUrl) parts.push("Ollama brain");
-  const voices = await whenVoicesReady();
+  const engine = engineName();
   els.voice.textContent = "";
-  if (!voices.length) { const o = new Option("No on-device voice found: captions only", ""); els.voice.add(o); }
-  // Pin one voice once voices have loaded, so every reply uses the same voice (and so the
-  // same natural speed) instead of whichever voice happened to load first.
-  const chosen = pickVoice(voices, prefs.voice);
-  if (chosen && chosen.voiceURI !== prefs.voice) { prefs.voice = chosen.voiceURI; savePrefs(); }
-  const sorted = [...voices].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  for (const v of sorted) { const o = new Option(`${v.name} (${v.lang})`, v.voiceURI); if (chosen && v.voiceURI === chosen.voiceURI) o.selected = true; els.voice.add(o); }
+  if (!voices.length) {
+    const label = engine === "none" ? "No on-device voice found: captions only" : "Device default voice";
+    els.voice.add(new Option(label, ""));
+  } else {
+    // Pin one voice once voices have loaded, so every reply uses the same voice (and so the
+    // same natural speed) instead of whichever voice happened to load first.
+    const chosen = pickVoice(voices, prefs.voice);
+    if (chosen && chosen.voiceURI !== prefs.voice) { prefs.voice = chosen.voiceURI; savePrefs(); }
+    const sorted = [...voices].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    for (const v of sorted) {
+      const o = new Option(`${v.name} (${v.lang})`, v.voiceURI);
+      if (chosen && v.voiceURI === chosen.voiceURI) o.selected = true;
+      els.voice.add(o);
+    }
+  }
+  const spokenText = voices.length
+    ? "Spoken replies: on-device voice"
+    : (engine === "none" ? "Spoken replies: off, no on-device voice found, captions only" : "Spoken replies: device default voice");
   const listen = sttSupported() ? "Listening: on this device" : "Listening: not available here, type instead";
-  els.mode.textContent = `Mode: ${parts.length ? parts.join(" + ") : "Standalone"}. ${voices.length ? "Spoken replies: on-device voice" : "Spoken replies: off, no on-device voice found, captions only"}. ${listen}.`;
+  els.mode.textContent = `Mode: ${parts.length ? parts.join(" + ") : "Standalone"}. ${spokenText}. ${listen}.`;
+}
+
+async function detectMode() {
+  const voices = await whenVoicesReady();
+  renderVoiceAndMode(voices);
 }
 detectMode();
+onVoicesChanged((voices) => { renderVoiceAndMode(voices); });
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch((e) => record("sw", e.message));
 }
-window.__miku = { handle, localVoices, engineName, get avatar() { return avatar; }, get prefs() { return { ...prefs }; } };
+window.__miku = { handle, localVoices, engineName, playChime, get avatar() { return avatar; }, get prefs() { return { ...prefs }; } };
 
 // One-time first-run question: "Do you use a screen reader?" Only when nothing is saved,
 // and not when the address says ?screenreader=1 (that default is used, but never saved).
@@ -288,13 +343,21 @@ window.__miku = { handle, localVoices, engineName, get avatar() { return avatar;
     // The page's live region sits behind the modal (inert), so the question uses its own
     // polite live region inside the dialog. After it closes, the page's live region is used.
     announce: (text) => { if ($("sr-ask").open) { const el = $("sr-ask-live"); el.textContent = ""; setTimeout(() => { el.textContent = text; }, 100); } else announce(text); },
-    onAnswer: () => {
+    onAnswer: (a, _choice, confirmation) => {
       els.srToggle.checked = prefs.sr === true;
       els.speakToggle.checked = prefs.speak !== false && !els.srToggle.checked;
+      if (a === "no") unlockSpeech();
+      showLaunchGreeting({ speakAloud: a === "no", prefixAnnouncement: confirmation });
+      return true;
+    },
+    onDecideLater: () => {
+      showLaunchGreeting({ speakAloud: false, skipAnnounce: true });
     },
   });
   if (firstRunNeeded(prefs, location.search)) {
     // Let the page and its screen reader settle first, then move focus into the dialog.
     setTimeout(() => { if (firstRunNeeded(prefs, location.search)) firstRun.open(); }, 300);
+  } else {
+    showLaunchGreeting({ speakAloud: false });
   }
 }
