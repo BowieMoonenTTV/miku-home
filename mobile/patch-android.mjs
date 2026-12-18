@@ -8,6 +8,8 @@ let xml = readFileSync(path, "utf8");
 const perms = [
   "android.permission.RECORD_AUDIO",
   "android.permission.MODIFY_AUDIO_SETTINGS",
+  // Normal install-time permission so opt-in Morse code and status vibrations work in the app.
+  "android.permission.VIBRATE",
 ];
 for (const p of perms) {
   if (!xml.includes(`"${p}"`)) {
