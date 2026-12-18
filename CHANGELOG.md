@@ -4,6 +4,15 @@
 
 ### Added
 
+- Opt-in Morse code vibration replies: Settings has "Vibration and visual alerts" with "Vibrate replies in Morse code", a speed choice (Slow 120 ms, Medium 80 ms default, Fast 55 ms), "Test Morse vibration" and "Stop vibration". When on, every Miku reply also vibrates in International Morse code on devices that support vibration. Long replies use their first 120 characters. Devices without vibration show "This device or browser does not support vibration output; captions and voice still work." Captions, voice and screen reader announcements are unchanged.
+- Opt-in "Vibrate for status alerts": short, different vibrations for listening started, reply ready, and error or attention.
+- Opt-in "Visual flash alert on reply": a calm, high-contrast "New reply" banner above the captions. It never blinks or strobes, including with reduced motion. It is a visual alert only and does not recognise sign language.
+- Opt-in "ALS & Switch Access Helper": a large quick-phrase board (Yes, No, Help, Water, Pain / Uncomfortable, Tired, Lights, What time is it?, Repeat that) with custom phrases saved on this device. Phrases can be spoken aloud or sent to Miku. Single-switch auto-scan (1.5, 2.5 default or 4 seconds) is chosen with the Switch trigger, Space or Enter. Eye-gaze dwell click (Off default, 1.2 or 2 seconds) chooses a phrase after resting on it. A tremor guard (Off default, 0.5 or 0.9 seconds) ignores accidental repeat taps, and "Extra-spaced large buttons" adds bigger buttons and gaps. Nothing in the helper closes or expires on a timer.
+- Android: the build adds the normal `VIBRATE` permission so the opt-in vibrations can work in the Android app. `INTERNET` stays removed.
+- The caption list can now be reached with the keyboard when it scrolls (`tabindex="0"`), fixing an accessibility check failure on long caption lists.
+- Service worker cache bumped to `miku-v0.2.1-2`; `js/morse.js` and `js/als-helper.js` are precached.
+- Tested with automated tests only. Not yet tried with real Android vibration, a switch, an eye tracker, Orca, TalkBack or braille.
+
 - Local AI on the CyberPower PC, off by default (v0.3, first increment): Settings has "Local AI on the CyberPower PC" with a model name, Save and "Check the CyberPower PC". It reaches Ollama only through the local Miku Home server started with `MIKU_OLLAMA_URL`, so the security policy does not change. Checking, waiting, awake, asleep and fallback states are captioned and announced once. If the CyberPower PC is asleep, slow or not set up, Miku says so and answers on this device. Tested only against a mock Ollama server; not yet tried on the real CyberPower PC or with Orca or braille.
 - `server/server.js` local AI relay: forwards only `GET api/tags`, `POST api/generate` and `POST api/chat` to the one Ollama address, passes no cookies or authorization, turns streaming off, limits request size, and answers "sleeping" (503) or "timeout" (504) instead of failing. Service worker cache bumped to `miku-v0.2.0-3`.
 

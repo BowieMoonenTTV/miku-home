@@ -61,10 +61,36 @@
       </div>
     </section>
 
+    <section id="als-helper" class="als-helper" aria-labelledby="als-heading" hidden>
+      <h2 id="als-heading">ALS &amp; Switch Access Helper</h2>
+      <p class="help">Choose a phrase to speak it aloud or ask Miku, depending on the output setting in Settings. With one switch, start scanning and press the Switch trigger, Space or Enter to choose the highlighted phrase.</p>
+      <h3 id="als-board-heading">Quick phrases</h3>
+      <ul id="als-board" class="als-board"></ul>
+      <p id="als-scan-indicator" class="als-indicator">Scanning: off</p>
+      <div class="row als-scan-controls">
+        <button id="als-scan-toggle" type="button" aria-pressed="false">Start scanning</button>
+        <button id="als-switch-trigger" class="als-trigger" type="button">Switch trigger</button>
+      </div>
+      <p id="als-dwell-indicator" class="als-indicator">Dwell: off</p>
+      <p id="als-status" class="status" role="status" aria-live="polite"></p>
+      <h3 id="als-custom-heading">Your own phrases</h3>
+      <div class="field">
+        <label for="als-new-phrase">New phrase</label>
+        <div class="typed-row">
+          <input id="als-new-phrase" type="text" autocomplete="off" maxlength="60" aria-describedby="als-new-help">
+          <button id="als-add-phrase" type="button">Add phrase</button>
+        </div>
+        <p id="als-new-help" class="help">Saved only on this device. Press Enter or Add phrase.</p>
+      </div>
+      <p id="als-phrase-status" class="status" role="status"></p>
+      <ul id="als-custom-list" class="als-custom-list"></ul>
+    </section>
+
     <section aria-labelledby="captions-heading" class="captions">
       <h2 id="captions-heading" tabindex="-1">Captions</h2>
       <p class="help">Every spoken reply is written here. Shortcut: Alt+Shift+L.</p>
-      <ol id="caption-log" class="caption-log"></ol>
+      <p id="visual-alert" class="visual-alert" hidden><strong>New reply</strong> <span id="visual-alert-text"></span></p>
+      <ol id="caption-log" class="caption-log" tabindex="0"></ol>
       <p id="reply-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
       <div class="row">
         <button id="repeat-btn" type="button">Repeat last reply</button>
@@ -106,6 +132,67 @@
       <label class="check"><input id="speak-toggle" type="checkbox" checked> Speak replies aloud with Miku's voice</label>
       <label class="check"><input id="sr-toggle" type="checkbox" aria-describedby="sr-help"> Let my screen reader read replies</label>
       <p id="sr-help" class="help">Turns off Miku's own voice so only your screen reader speaks replies, with no double speech. Every reply is always sent to your screen reader and braille display once, even with Miku's voice on. Captions stay visible either way. A bookmark or shortcut that ends in <code>?screenreader=1</code> starts with this on; your saved choice always wins.</p>
+      <details id="haptic-settings">
+        <summary>Vibration and visual alerts (optional, off by default)</summary>
+        <p class="help">Feel Miku's replies and status as vibrations on devices that support vibration, such as Android phones. Everything stays on this device. Captions, voice and screen reader announcements keep working as usual.</p>
+        <label class="check"><input id="morse-toggle" type="checkbox" aria-describedby="morse-help"> Vibrate replies in Morse code</label>
+        <p id="morse-help" class="help">Each Miku reply is sent as International Morse code vibrations: a short buzz is a dot and a longer buzz is a dash. Long replies vibrate only their first 120 characters.</p>
+        <div class="field">
+          <label for="morse-speed">Morse code speed</label>
+          <select id="morse-speed">
+            <option value="slow">Slow (120 ms dot)</option>
+            <option value="medium" selected>Medium (80 ms dot, default)</option>
+            <option value="fast">Fast (55 ms dot)</option>
+          </select>
+        </div>
+        <div class="row">
+          <button id="morse-test" type="button">Test Morse vibration</button>
+          <button id="morse-stop" type="button" hidden>Stop vibration</button>
+        </div>
+        <p id="morse-status" role="status"></p>
+        <p id="morse-support" class="help" hidden>This device or browser does not support vibration output; captions and voice still work.</p>
+        <label class="check"><input id="haptic-alerts-toggle" type="checkbox" aria-describedby="haptic-alerts-help"> Vibrate for status alerts</label>
+        <p id="haptic-alerts-help" class="help">Short, different vibrations for listening started (one short buzz), reply ready (two short buzzes) and error or attention (two long buzzes). Useful for quiet feedback, even when Morse code replies are off.</p>
+        <label class="check"><input id="visual-alert-toggle" type="checkbox" aria-describedby="visual-alert-help"> Visual flash alert on reply</label>
+        <p id="visual-alert-help" class="help">Shows a calm, high-contrast "New reply" banner above the captions when Miku replies. It does not blink or strobe, and it stays still when your device asks for reduced motion. This is a visual alert only; it does not recognise sign language.</p>
+      </details>
+      <label class="check"><input id="als-toggle" type="checkbox" aria-describedby="als-toggle-help"> ALS &amp; Switch Access Helper</label>
+      <p id="als-toggle-help" class="help">Shows a large quick-phrase board with single-switch scanning, eye-gaze dwell click and motor tremor options. Off by default.</p>
+      <details id="als-settings" hidden>
+        <summary>ALS / Motor &amp; Switch Access Helper options</summary>
+        <fieldset class="field">
+          <legend>When a phrase is chosen</legend>
+          <label class="check"><input id="als-out-speak" type="radio" name="als-out" value="speak" checked> Speak phrase aloud</label>
+          <label class="check"><input id="als-out-ask" type="radio" name="als-out" value="ask"> Ask Miku</label>
+        </fieldset>
+        <div class="field">
+          <label for="als-scan-speed">Scanning speed</label>
+          <select id="als-scan-speed">
+            <option value="1500">1.5 seconds per phrase</option>
+            <option value="2500" selected>2.5 seconds per phrase (default)</option>
+            <option value="4000">4 seconds per phrase</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="als-dwell">Eye-gaze dwell click</label>
+          <select id="als-dwell" aria-describedby="als-dwell-help">
+            <option value="0" selected>Off (default)</option>
+            <option value="1200">1.2 seconds</option>
+            <option value="2000">2 seconds</option>
+          </select>
+          <p id="als-dwell-help" class="help">Chooses a phrase when the pointer or eye-gaze cursor rests on it for this long. Moving away cancels.</p>
+        </div>
+        <div class="field">
+          <label for="als-debounce">Tremor guard: ignore accidental repeat taps</label>
+          <select id="als-debounce" aria-describedby="als-debounce-help">
+            <option value="0" selected>Off (default)</option>
+            <option value="500">Ignore repeat taps within 0.5 seconds</option>
+            <option value="900">Ignore repeat taps within 0.9 seconds</option>
+          </select>
+          <p id="als-debounce-help" class="help">For tremor or unsteady hands: a second tap on the same button that comes too soon is ignored.</p>
+        </div>
+        <label class="check"><input id="als-spaced" type="checkbox"> Extra-spaced large buttons</label>
+      </details>
       <details>
         <summary>Keyboard shortcuts</summary>
         <ul>

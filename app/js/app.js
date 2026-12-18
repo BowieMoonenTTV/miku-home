@@ -6,6 +6,8 @@ import { setupFirstRun, firstRunNeeded } from "./first-run.js";
 import { installLocalCrashLog, logAsText, clearLog, record } from "./crash.js";
 import { setupHa } from "./ha-ui.js";
 import { setupAi } from "./ai-ui.js";
+import { vibrateMorse, vibrateAlert, stopMorseVibration, vibrationSupported, clampMorseSpeed, textToMorse, UNSUPPORTED_NOTE } from "./morse.js";
+import { setupAlsHelper } from "./als-helper.js";
 
 installLocalCrashLog();
 const $ = (id) => document.getElementById(id);
@@ -96,7 +98,7 @@ function notify(who, text, { error = false } = {}) {
   addCaption(who, text);
   announce(who + ": " + text);
   if (els.speakToggle.checked && !els.srToggle.checked) speak(text, { voiceURI: prefs.voice, rate: clampRate(prefs.rate), onError: (err) => record("tts", (err && (err.error || err.message)) || "speech failed") });
-  if (error) els.sttStatus.textContent = text;
+  if (error) { els.sttStatus.textContent = text; hapticAlert("error"); }
 }
 
 // Screen reader and braille announcement for replies. The visible caption log is NOT a live
@@ -122,6 +124,7 @@ function respond(reply, { note = "", play = null, deviceVoice = true, noteWho = 
   // A Home Assistant confirmation ("Done: Kitchen light.") is its own caption line and is part
   // of the same single announcement, so the screen reader hears both, once.
   if (note) addCaption(noteWho, note);
+  outputAlerts(reply);
   // Always, and only once per reply: this is what reaches the screen reader and braille.
   if (!skipAnnounce) {
     const body = config.assistantName + ": " + reply + (note ? " " + noteWho + ": " + note : "");
@@ -171,7 +174,7 @@ async function stopListening({ auto = false } = {}) {
 async function toggleListening() {
   unlockSpeech();
   if (stopRec) { await stopListening({ auto: false }); return; }
-  if (!sttSupported()) { els.sttStatus.textContent = "Voice input isn't available in this browser or page. Please type instead."; els.input.focus(); return; }
+  if (!sttSupported()) { els.sttStatus.textContent = "Voice input isn't available in this browser or page. Please type instead."; hapticAlert("error"); els.input.focus(); return; }
   stopSpeaking();
   const silenceSec = clampSilenceSeconds(prefs.silenceSeconds);
   try {
@@ -184,11 +187,12 @@ async function toggleListening() {
       onFinal: (t) => { els.sttStatus.textContent = t ? "Heard you." : "I didn't hear anything. You can type instead."; if (t) handle(t); },
     });
     playChime("start");
+    hapticAlert("listening");
     els.sttStatus.textContent = silenceSec > 0
       ? `Listening. Press Speak again to stop, or pause for ${silenceSec} seconds.`
       : "Listening. Press Speak again when you're done.";
   } catch (e) {
-    stopRec = null; setListening(false); record("stt", e.message);
+    stopRec = null; setListening(false); record("stt", e.message); hapticAlert("error");
     els.sttStatus.textContent = "Voice input couldn't start (" + (e.name === "NotAllowedError" ? "microphone permission was denied" : e.message) + "). Please type instead.";
     els.input.focus();
   }
@@ -238,7 +242,7 @@ els.srToggle.addEventListener("change", () => {
 els.voice.addEventListener("change", () => { prefs.voice = els.voice.value; savePrefs(); });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { stopSpeaking(); if (ha) ha.stopAudio(); avatarState("idle"); if (stopRec) stopListening({ auto: false }); return; }
+  if (e.key === "Escape") { stopSpeaking(); stopMorseVibration(); if (ha) ha.stopAudio(); avatarState("idle"); if (stopRec) stopListening({ auto: false }); return; }
   if (!(e.altKey && e.shiftKey)) return;
   const k = e.code;
   if (k === "KeyS") { e.preventDefault(); toggleListening(); }
@@ -272,6 +276,97 @@ async function ensureAvatar() {
 els.avatarToggle.addEventListener("change", () => { prefs.avatar = els.avatarToggle.checked; savePrefs(); showAvatarUi(els.avatarToggle.checked); ensureAvatar(); });
 ensureAvatar();
 
+
+// ---- Opt-in haptic output (Morse code replies, status alerts) and visual reply alert ----
+const hx = {
+  morse: $("morse-toggle"), speed: $("morse-speed"), test: $("morse-test"), stop: $("morse-stop"),
+  status: $("morse-status"), support: $("morse-support"), alerts: $("haptic-alerts-toggle"),
+  visual: $("visual-alert-toggle"), banner: $("visual-alert"), bannerText: $("visual-alert-text"),
+};
+let morseActiveTimer = null;
+function setMorseActive(duration) {
+  clearTimeout(morseActiveTimer);
+  hx.stop.hidden = false;
+  morseActiveTimer = setTimeout(() => { hx.stop.hidden = true; }, duration + 300);
+}
+function hapticAlert(kind) {
+  if (prefs.hapticAlerts !== true) return;
+  vibrateAlert(kind);
+}
+function outputAlerts(reply) {
+  if (prefs.hapticAlerts === true) vibrateAlert("reply");
+  if (prefs.morse === true) {
+    // When both are on, the short reply-ready alert plays first, then the Morse reply.
+    const start = () => {
+      const r = vibrateMorse(reply, { speed: prefs.morseSpeed });
+      if (r.ok) setMorseActive(r.duration);
+    };
+    if (prefs.hapticAlerts === true && vibrationSupported()) setTimeout(start, 260); else start();
+  }
+  if (prefs.visualAlert === true) {
+    hx.bannerText.textContent = reply;
+    hx.banner.hidden = false;
+  }
+}
+prefs.morseSpeed = clampMorseSpeed(prefs.morseSpeed);
+hx.speed.value = prefs.morseSpeed;
+hx.morse.checked = prefs.morse === true;
+hx.alerts.checked = prefs.hapticAlerts === true;
+hx.visual.checked = prefs.visualAlert === true;
+if (!vibrationSupported()) {
+  hx.support.hidden = false;
+  if (hx.morse.checked || hx.alerts.checked) hx.status.textContent = UNSUPPORTED_NOTE;
+}
+hx.morse.addEventListener("change", () => {
+  prefs.morse = hx.morse.checked; savePrefs();
+  if (!hx.morse.checked) { stopMorseVibration(); clearTimeout(morseActiveTimer); hx.stop.hidden = true; }
+  hx.status.textContent = !vibrationSupported() && hx.morse.checked ? UNSUPPORTED_NOTE
+    : (hx.morse.checked ? "Morse code vibration for replies is on." : "Morse code vibration for replies is off.");
+});
+hx.speed.addEventListener("change", () => { prefs.morseSpeed = clampMorseSpeed(hx.speed.value); hx.speed.value = prefs.morseSpeed; savePrefs(); });
+hx.alerts.addEventListener("change", () => {
+  prefs.hapticAlerts = hx.alerts.checked; savePrefs();
+  hx.status.textContent = !vibrationSupported() && hx.alerts.checked ? UNSUPPORTED_NOTE
+    : (hx.alerts.checked ? "Vibration for status alerts is on." : "Vibration for status alerts is off.");
+  if (hx.alerts.checked) hapticAlert("listening");
+});
+hx.visual.addEventListener("change", () => {
+  prefs.visualAlert = hx.visual.checked; savePrefs();
+  if (!hx.visual.checked) hx.banner.hidden = true;
+});
+hx.test.addEventListener("click", () => {
+  if (!vibrationSupported()) { hx.status.textContent = UNSUPPORTED_NOTE; return; }
+  const r = vibrateMorse("HI", { speed: prefs.morseSpeed });
+  if (r.ok) { setMorseActive(r.duration); hx.status.textContent = `Test vibration sent: HI in Morse code (${textToMorse("HI")}).`; }
+  else hx.status.textContent = "This device did not start the vibration. Captions and voice still work.";
+});
+hx.stop.addEventListener("click", () => {
+  stopMorseVibration();
+  clearTimeout(morseActiveTimer);
+  hx.stop.hidden = true;
+  hx.status.textContent = "Vibration stopped.";
+});
+
+// ---- Opt-in ALS / Motor & Switch Access Helper ----
+// "Speak phrase aloud" captions the phrase, announces it once and speaks it with the
+// device voice (unless Miku's voice is off or screen reader mode is on).
+function speakPhraseAloud(phrase) {
+  let text = phrase;
+  if (phrase === "Repeat that") text = lastReply || "There is no reply to repeat yet.";
+  addCaption("Phrase", text);
+  announce("Phrase: " + text);
+  if (els.speakToggle.checked && !els.srToggle.checked) speak(text, { voiceURI: prefs.voice, rate: clampRate(prefs.rate), onError: (err) => record("tts", (err && (err.error || err.message)) || "speech failed") });
+}
+setupAlsHelper({
+  prefs, savePrefs, unlock: unlockSpeech,
+  speakPhrase: speakPhraseAloud,
+  askMiku: (phrase) => handle(phrase),
+  repeatLast: () => {
+    if (lastReply) { respond(lastReply); return; }
+    addCaption(config.assistantName, "There's no reply to repeat yet.");
+    announce("There's no reply to repeat yet.");
+  },
+});
 // Local crash log
 function refreshCrash() { els.crashText.value = logAsText(); }
 els.crashView.addEventListener("toggle", refreshCrash);

@@ -1,7 +1,7 @@
 // Offline-first service worker. Same-origin only; never caches or proxies third-party requests.
-const VERSION = "miku-v0.2.1-1";
+const VERSION = "miku-v0.2.1-2";
 const CORE = ["./", "index.html", "privacy.html", "status.html", "styles.css", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
-  "js/app.js", "js/config.js", "js/replies.js", "js/tts.js", "js/stt.js", "js/crash.js", "js/ha.js", "js/ha-ui.js", "js/ai.js", "js/ai-ui.js", "js/avatar.js", "js/avatar-motion.js", "js/first-run.js", "vendor/vosk-browser/vosk.js"];
+  "js/app.js", "js/config.js", "js/replies.js", "js/tts.js", "js/stt.js", "js/crash.js", "js/ha.js", "js/ha-ui.js", "js/ai.js", "js/ai-ui.js", "js/avatar.js", "js/avatar-motion.js", "js/first-run.js", "js/morse.js", "js/als-helper.js", "vendor/vosk-browser/vosk.js"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
