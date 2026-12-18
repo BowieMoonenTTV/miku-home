@@ -5,6 +5,7 @@ import { sttSupported, startListening } from "./stt.js";
 import { setupFirstRun, firstRunNeeded } from "./first-run.js";
 import { installLocalCrashLog, logAsText, clearLog, record } from "./crash.js";
 import { setupHa } from "./ha-ui.js";
+import { setupAi } from "./ai-ui.js";
 
 installLocalCrashLog();
 const $ = (id) => document.getElementById(id);
@@ -20,6 +21,7 @@ let lastReply = "";
 let stopRec = null;
 let avatar = null;
 let ha = null;
+let ai = null;
 
 const prefs = JSON.parse(localStorage.getItem("miku.prefs") || "{}");
 function savePrefs() { localStorage.setItem("miku.prefs", JSON.stringify(prefs)); }
@@ -35,14 +37,21 @@ function addCaption(who, text) {
 }
 
 async function getReply(text) {
+  // Optional local AI on the CyberPower PC (off by default). If it is asleep, off or slow,
+  // Miku falls back to the on-device reply below, with a caption that says so.
+  if (ai && ai.active()) {
+    const r = await ai.ask(text, { assistant: config.assistantName, name: config.userName, onWaiting: (m) => notify("Local AI", m) });
+    if (r.reply) return { reply: r.reply, note: "" };
+    return { reply: localReply(text, { name: config.userName, assistant: config.assistantName }), note: r.note };
+  }
   if (config.ollamaUrl) {
     try {
       const r = await fetch(new URL("/api/generate", config.ollamaUrl), { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: config.ollamaModel, prompt: `You are ${config.assistantName}, a kind, brief home assistant for ${config.userName}, who is blind. Answer in one or two short sentences.\n\nUser: ${text}`, stream: false }) });
-      if (r.ok) { const j = await r.json(); if (j.response) return j.response.trim(); }
+      if (r.ok) { const j = await r.json(); if (j.response) return { reply: j.response.trim(), note: "" }; }
     } catch (e) { record("ollama", e.message); }
   }
-  return localReply(text, { name: config.userName, assistant: config.assistantName });
+  return { reply: localReply(text, { name: config.userName, assistant: config.assistantName }), note: "" };
 }
 
 // Avatar state, shown as plain visible text next to the (aria-hidden) avatar. It is not a
@@ -75,9 +84,9 @@ async function handle(text) {
     } else respond(d.reply, { note: d.note, play: out === "piper" ? ha.playPiper : null });
     return;
   }
-  const reply = await getReply(text);
+  const { reply, note } = await getReply(text);
   if (avatar && isGreeting(text)) avatar.gesture("wave");
-  respond(reply);
+  respond(reply, { note, noteWho: "Local AI" });
 }
 
 // Status and confirmation lines (for example from Home Assistant): captioned, announced once to
@@ -106,14 +115,14 @@ function announce(text) {
 
 // The ONE place Miku speaks. Every reply (typed, spoken, repeated) uses the same saved
 // speed and the same voice, so the speaking speed is the same everywhere in the app.
-function respond(reply, { note = "", play = null, deviceVoice = true } = {}) {
+function respond(reply, { note = "", play = null, deviceVoice = true, noteWho = "Home Assistant" } = {}) {
   lastReply = reply;
   addCaption(config.assistantName, reply);
   // A Home Assistant confirmation ("Done: Kitchen light.") is its own caption line and is part
   // of the same single announcement, so the screen reader hears both, once.
-  if (note) addCaption("Home Assistant", note);
+  if (note) addCaption(noteWho, note);
   // Always, and only once per reply: this is what reaches the screen reader and braille.
-  announce(config.assistantName + ": " + reply + (note ? " Home Assistant: " + note : ""));
+  announce(config.assistantName + ": " + reply + (note ? " " + noteWho + ": " + note : ""));
   const rate = clampRate(prefs.rate);
   if (avatar) avatar.setRate(rate);
   const appVoice = deviceVoice && els.speakToggle.checked && !els.srToggle.checked && (play || speak)(reply, {
@@ -235,6 +244,9 @@ els.crashClear.addEventListener("click", () => { clearLog(); refreshCrash(); els
 // Optional Home Assistant add-on (off by default; token stored only on this device)
 ha = setupHa({ prefs, savePrefs, config, notify, record, onChange: () => detectMode() });
 
+// Optional local AI on the CyberPower PC (off by default; reached only through the local relay)
+ai = setupAi({ prefs, savePrefs, config, notify, record, onChange: () => detectMode() });
+
 // In-app accessibility check (vendored axe-core, runs locally)
 els.axe.addEventListener("click", async () => {
   els.axeOut.textContent = "Checking…";
@@ -246,7 +258,8 @@ els.axe.addEventListener("click", async () => {
 async function detectMode() {
   const parts = [];
   if (ha && ha.active()) parts.push(ha.label());
-  if (config.ollamaUrl) parts.push("Ollama brain");
+  if (ai && ai.active()) parts.push("Local AI (CyberPower PC)");
+  else if (config.ollamaUrl) parts.push("Ollama brain");
   const voices = await whenVoicesReady();
   els.voice.textContent = "";
   if (!voices.length) { const o = new Option("No on-device voice found: captions only", ""); els.voice.add(o); }

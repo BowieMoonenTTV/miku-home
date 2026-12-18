@@ -9,6 +9,15 @@
 // and text-to-speech paths to that ONE address, never stores or logs the token, and passes no
 // cookies. Keep this server on 127.0.0.1, your home network or your tailnet; never expose it or
 // Home Assistant to the public internet.
+//
+// Optional local AI relay for Ollama on the CyberPower PC (off unless MIKU_OLLAMA_URL is set):
+//   MIKU_OLLAMA_URL=http://cyberpower.local:11434 PORT=8080 node server/server.js
+// The app reaches Ollama through same-origin ai/... requests, so the CSP (connect-src 'self')
+// never changes. Only GET api/tags (is it awake, which models) and POST api/generate or
+// api/chat (answers) are forwarded, to that ONE address. No request headers are passed on
+// (no cookies, no Authorization), streaming is always turned off, and nothing is stored or
+// logged. If the CyberPower PC is asleep or off, the relay answers 503 {"error":"sleeping"}
+// so the app can fall back to its on-device reply. Same network and tailnet rules as above.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -69,13 +78,71 @@ async function relay(req, res, url, target, fetchImpl) {
   res.end(buf);
 }
 
-export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, fetch: fetchImpl = globalThis.fetch } = {}) {
+// [method, path regex] pairs the local AI relay will forward. Everything else gets 404.
+export const AI_ALLOW = [
+  ["GET", /^api\/tags$/],
+  ["POST", /^api\/generate$/],
+  ["POST", /^api\/chat$/],
+];
+const AI_MAX_BODY = 16 * 1024;
+export const AI_STATUS_TIMEOUT = 4000;
+export const AI_ANSWER_TIMEOUT = 60000;
+
+// Same rules as the Home Assistant address: http(s) only, no user name or password in it.
+export const aiTarget = haTarget;
+
+function readLimited(req, max) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    let tooLarge = false;
+    // Too large: stop keeping the data but keep reading, so the 413 answer still reaches the browser.
+    req.on("data", (c) => { size += c.length; if (size > max) tooLarge = true; if (!tooLarge) chunks.push(c); });
+    req.on("end", () => (tooLarge ? reject(new Error("too large")) : resolve(Buffer.concat(chunks)))); req.on("error", reject);
+  });
+}
+
+async function aiRelay(req, res, url, target, fetchImpl, timeouts) {
+  const json = (status, obj, extra = {}) => { res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...SECURITY, ...extra }); res.end(JSON.stringify(obj)); };
+  if (!target) return json(503, { error: "not-configured" }, { "X-Miku-AI-Proxy": "not-configured" });
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) return json(403, { error: "cross-origin" });
+  const path = url.pathname.slice(4); // strip "/ai/"
+  if (!AI_ALLOW.some(([m, re]) => m === req.method && re.test(path)) || url.search) return json(404, { error: "not-allowed" });
+  let body;
+  if (req.method === "POST") {
+    let raw;
+    try { raw = await readLimited(req, AI_MAX_BODY); } catch { return json(413, { error: "too-large" }); }
+    let parsed;
+    try { parsed = JSON.parse(raw.toString("utf8")); } catch { return json(400, { error: "bad-json" }); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json(400, { error: "bad-json" });
+    parsed.stream = false; // one JSON answer, never a stream
+    body = JSON.stringify(parsed);
+  }
+  const isStatus = path === "api/tags";
+  let up;
+  try {
+    up = await fetchImpl(new URL(path, target), { method: req.method, headers: body ? { "Content-Type": "application/json" } : {}, body,
+      redirect: "manual", signal: AbortSignal.timeout(isStatus ? timeouts.status : timeouts.answer) });
+  } catch (e) {
+    // Asleep, off, or not reachable: a clear "sleeping" answer the app can fall back from.
+    if (e && (e.name === "TimeoutError" || e.name === "AbortError")) return json(504, { error: "timeout" }, { "X-Miku-AI-Proxy": "timeout" });
+    return json(503, { error: "sleeping" }, { "X-Miku-AI-Proxy": "sleeping" });
+  }
+  const buf = Buffer.from(await up.arrayBuffer());
+  res.writeHead(up.status, { "Content-Type": up.headers.get("content-type") || "application/json", "Cache-Control": "no-store", ...SECURITY });
+  res.end(buf);
+}
+
+export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, ollamaUrl = process.env.MIKU_OLLAMA_URL, fetch: fetchImpl = globalThis.fetch,
+  aiStatusTimeoutMs = AI_STATUS_TIMEOUT, aiAnswerTimeoutMs = AI_ANSWER_TIMEOUT } = {}) {
   const target = haTarget(haUrl);
+  const ai = aiTarget(ollamaUrl);
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://x");
       if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "application/json" }); return res.end('{"ok":true}'); }
       if (url.pathname.startsWith("/ha/")) return await relay(req, res, url, target, fetchImpl);
+      if (url.pathname.startsWith("/ai/")) return await aiRelay(req, res, url, ai, fetchImpl, { status: aiStatusTimeoutMs, answer: aiAnswerTimeoutMs });
       let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
       let file = join(ROOT, path);
       if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
@@ -88,5 +155,6 @@ export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, fetch: fetch
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   const t = haTarget(process.env.MIKU_HA_URL);
-  createMikuServer().listen(PORT, HOST, () => console.log(`Miku Home on http://${HOST}:${PORT}${t ? " (Home Assistant relay on)" : ""}`));
+  const a = aiTarget(process.env.MIKU_OLLAMA_URL);
+  createMikuServer().listen(PORT, HOST, () => console.log(`Miku Home on http://${HOST}:${PORT}${t ? " (Home Assistant relay on)" : ""}${a ? " (local AI relay on)" : ""}`));
 }
