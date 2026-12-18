@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Local AI on the CyberPower PC, off by default (v0.3, first increment): Settings has "Local AI on the CyberPower PC" with a model name, Save and "Check the CyberPower PC". It reaches Ollama only through the local Miku Home server started with `MIKU_OLLAMA_URL`, so the security policy does not change. Checking, waiting, awake, asleep and fallback states are captioned and announced once. If the CyberPower PC is asleep, slow or not set up, Miku says so and answers on this device. Tested only against a mock Ollama server; not yet tried on the real CyberPower PC or with Orca or braille.
+- `server/server.js` local AI relay: forwards only `GET api/tags`, `POST api/generate` and `POST api/chat` to the one Ollama address, passes no cookies or authorization, turns streaming off, limits request size, and answers "sleeping" (503) or "timeout" (504) instead of failing. Service worker cache bumped to `miku-v0.2.0-3`.
+
 ## [0.2.0-alpha] - 2026-12-08 (prerelease, unsigned desktop builds, not yet tested with Orca, braille, TalkBack, a real Home Assistant or a Cast speaker)
 
 ### Added

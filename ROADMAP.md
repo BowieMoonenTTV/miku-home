@@ -20,6 +20,10 @@ Every phase has exit criteria and an **accessibility gate**. A phase is not done
 
 - Exit: faster-whisper and Ollama run as services on the C machine; wake-on-LAN from the app or HA; local fallback when it sleeps.
 - A11y gate: wake and wait states announced; speech recognition accuracy tested with Bowie's own speech; typed fallback always works.
+- Status (18 December 2026), first increment: the local AI relay and the opt-in app setting are merged in code, off by default, and tested in CI only against a mock Ollama server.
+  - Done in code: `server/server.js` passes only three Ollama requests (list models, generate, chat) to the CyberPower PC when started with `MIKU_OLLAMA_URL`, so the CSP is unchanged. It stores nothing, passes no cookies, and answers "sleeping" when the CyberPower PC is asleep or off.
+  - Done in code: Settings has "Local AI on the CyberPower PC (optional, off by default)" with a model name, Save and "Check the CyberPower PC". Checking, waiting, awake, asleep and fallback states are captioned and sent once to the screen reader and braille display. If the CyberPower PC is asleep, slow or not set up, Miku says so and answers on this device. Typing always works.
+  - Still open: faster-whisper speech recognition, wake-on-LAN, the real CyberPower PC (hardware setup through Me Gusta), and Orca, braille and speech testing by Bowie, including accuracy with his own speech.
 
 ## v0.4 Raspberry Pi and Cast
 

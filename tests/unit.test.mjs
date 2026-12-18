@@ -257,3 +257,106 @@ test("first run: Yes saves screen reader mode on, No saves it off, later saves n
   assert.deepEqual(firstRunChoice("no"), { sr: false, speak: true });
   assert.equal(firstRunChoice("later"), null);
 });
+
+// ---- Local AI relay for Ollama on the CyberPower PC (server/server.js) against a mock Ollama ----
+import { aiTarget } from "../server/server.js";
+import { createMockOllama } from "./mock-ollama.mjs";
+import { aiSettings, validModel, aiStateText, createAiClient, buildPrompt } from "../app/js/ai.js";
+
+async function withAiRelay(ollamaUrl, fn, extra = {}) {
+  const srv = createMikuServer({ haUrl: "", ollamaUrl, ...extra }); await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try { return await fn("http://127.0.0.1:" + srv.address().port); } finally { srv.closeAllConnections?.(); srv.close(); }
+}
+const post = (base, path, obj, headers = {}) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: typeof obj === "string" ? obj : JSON.stringify(obj) });
+
+test("ai relay: off unless MIKU_OLLAMA_URL is set, and says so", async () => {
+  await withAiRelay(undefined, async (base) => {
+    const r = await fetch(base + "/ai/api/tags");
+    assert.equal(r.status, 503); assert.equal(r.headers.get("x-miku-ai-proxy"), "not-configured");
+    assert.deepEqual(await r.json(), { error: "not-configured" });
+  });
+  assert.equal(aiTarget("ftp://x"), null); assert.equal(aiTarget("http://u:p@h"), null);
+});
+test("ai relay: forwards only tags, generate and chat; passes no cookies or auth; forces stream off", async () => {
+  const o = createMockOllama(); const url = await o.start();
+  try {
+    await withAiRelay(url, async (base) => {
+      const tags = await fetch(base + "/ai/api/tags");
+      assert.equal(tags.status, 200); assert.equal((await tags.json()).models[0].name, "llama3.2:3b");
+      const g = await post(base, "/ai/api/generate", { model: "llama3.2:3b", prompt: "say hi", stream: true }, { Cookie: "session=no", Authorization: "Bearer nope" });
+      assert.equal(g.status, 200); assert.match((await g.json()).response, /CyberPower PC says hi/);
+      assert.equal((await post(base, "/ai/api/chat", { model: "llama3.2:3b", messages: [{ role: "user", content: "hi" }] })).status, 200);
+      for (const [m, p] of [["POST", "/ai/api/pull"], ["POST", "/ai/api/delete"], ["POST", "/ai/api/push"], ["GET", "/ai/api/ps"], ["POST", "/ai/api/show"],
+        ["GET", "/ai/api/generate"], ["DELETE", "/ai/api/tags"], ["GET", "/ai/api/tags?x=1"], ["GET", "/ai/"]]) {
+        assert.equal((await fetch(base + p, { method: m })).status, 404, m + " " + p + " must not be relayed");
+      }
+      assert.equal((await fetch(base + "/ai/api/tags", { headers: { Origin: "https://evil.example" } })).status, 403, "cross-origin pages are refused");
+      assert.equal((await post(base, "/ai/api/generate", "not json")).status, 400);
+      assert.equal((await post(base, "/ai/api/generate", "[1,2]")).status, 400);
+      assert.equal((await post(base, "/ai/api/generate", { model: "llama3.2:3b", prompt: "x".repeat(20000) })).status, 413);
+      assert.equal((await post(base, "/ai/api/generate", { model: "missing:1b", prompt: "hi" })).status, 404, "Ollama's own status is passed back");
+    });
+    assert.ok(o.requests.every((r) => !r.headers.cookie && !r.headers.authorization), "cookies and auth are never passed on");
+    assert.ok(!o.requests.some((r) => /pull|delete|push|show|ps/.test(r.path)), "blocked paths never reach Ollama");
+    assert.ok(o.requests.filter((r) => r.method === "POST").every((r) => r.body.stream === false), "streaming is always off");
+  } finally { o.stop(); }
+});
+test("ai relay: CyberPower PC asleep or off gives a clean 503 sleeping", async () => {
+  await withAiRelay("http://127.0.0.1:9", async (base) => {
+    const r = await fetch(base + "/ai/api/tags");
+    assert.equal(r.status, 503); assert.equal(r.headers.get("x-miku-ai-proxy"), "sleeping");
+    const g = await post(base, "/ai/api/generate", { model: "llama3.2:3b", prompt: "hi" });
+    assert.equal(g.status, 503); assert.deepEqual(await g.json(), { error: "sleeping" });
+    assert.equal((await fetch(base + "/healthz")).status, 200, "server keeps serving");
+  });
+});
+test("ai relay: a slow answer times out with 504", async () => {
+  const o = createMockOllama(); const url = await o.start(); o.setMode("slow", 1500);
+  try {
+    await withAiRelay(url, async (base) => {
+      const g = await post(base, "/ai/api/generate", { model: "llama3.2:3b", prompt: "hi" });
+      assert.equal(g.status, 504); assert.equal(g.headers.get("x-miku-ai-proxy"), "timeout");
+    }, { aiAnswerTimeoutMs: 200 });
+  } finally { o.stop(); }
+});
+
+// ---- Local AI client (app/js/ai.js) ----
+test("local AI: off by default, model falls back to a valid default", () => {
+  assert.equal(aiSettings({}).enabled, false);
+  assert.equal(aiSettings({ ai: { enabled: "yes" } }).enabled, false);
+  assert.equal(aiSettings({ ai: { enabled: true } }).enabled, true);
+  assert.equal(aiSettings({}, { ollamaModel: "llama3.2:3b" }).model, "llama3.2:3b");
+  assert.equal(aiSettings({ ai: { model: "bad model" } }).model, "llama3.2:3b");
+  assert.equal(aiSettings({ ai: { model: "qwen2.5:1.5b" } }).model, "qwen2.5:1.5b");
+  for (const m of ["", "a b", "<script>", "x".repeat(101), null]) assert.equal(validModel(m), false, String(m));
+  assert.equal(validModel("llama3.2:3b"), true);
+});
+test("local AI: state sentences are plain and mention the on-device fallback", () => {
+  assert.match(aiStateText("awake"), /awake/);
+  for (const k of ["sleeping", "timeout", "no-relay", "no-model"]) assert.match(aiStateText(k, { fallback: true }), /answered on this device instead/);
+  assert.match(buildPrompt("say hi"), /User: say hi$/);
+});
+test("local AI client: through the relay, success, sleeping, no relay and timeout", async () => {
+  const o = createMockOllama(); const url = await o.start();
+  try {
+    await withAiRelay(url, async (base) => {
+      const c = createAiClient({ base: base + "/ai/" });
+      assert.deepEqual(await c.status(), ["llama3.2:3b", "qwen2.5:1.5b"]);
+      assert.match(await c.generate("say hi", "llama3.2:3b"), /says hi/);
+      await assert.rejects(c.generate("hi", "missing:1b"), (e) => e.kind === "no-model");
+    });
+    o.setMode("slow", 1500);
+    await withAiRelay(url, async (base) => {
+      await assert.rejects(createAiClient({ base: base + "/ai/" }).generate("hi", "llama3.2:3b"), (e) => e.kind === "timeout");
+    }, { aiAnswerTimeoutMs: 200 });
+  } finally { o.stop(); }
+  await withAiRelay("http://127.0.0.1:9", async (base) => {
+    await assert.rejects(createAiClient({ base: base + "/ai/" }).status(), (e) => e.kind === "sleeping");
+  });
+  await withAiRelay(undefined, async (base) => {
+    await assert.rejects(createAiClient({ base: base + "/ai/" }).status(), (e) => e.kind === "no-relay");
+  });
+  // Static hosting (for example the public staging site) has no relay: 404 HTML is "no relay".
+  const noRelay = createAiClient({ base: "http://x/ai/", fetch: async () => new Response("<html>not found</html>", { status: 404 }) });
+  await assert.rejects(noRelay.status(), (e) => e.kind === "no-relay");
+});
