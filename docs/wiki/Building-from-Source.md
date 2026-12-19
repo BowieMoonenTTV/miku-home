@@ -30,7 +30,7 @@ To allow your own Home Assistant or Ollama origin, `docs/addons/README.md` shows
 MIKU_CONNECT="https://ha.<your-tailnet>.ts.net https://ollama.<your-tailnet>.ts.net" node scripts/csp.mjs
 ```
 
-The command rewrites the Content Security Policy. The recommended way needs no policy change: start the server with `MIKU_HA_URL` or `MIKU_OLLAMA_URL`, as described on [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]]. `docs/vercel.md` says not to deploy a build that contains your own addresses to the public mirror.
+The command rewrites the Content Security Policy. The recommended way needs no policy change: start the server with `MIKU_HA_URL`, `MIKU_OLLAMA_URL` or `MIKU_WHISPER_URL`, as described on [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]]. `docs/vercel.md` says not to deploy a build that contains your own addresses to the public mirror.
 
 ## Android
 

@@ -9,8 +9,8 @@
     "start": "node server/server.js",
     "csp": "node scripts/csp.mjs",
     "test:html": "html-validate app/index.html app/privacy.html app/status.html",
-    "test:unit": "node --test tests/unit.test.mjs tests/unit-access.test.mjs",
-    "test:e2e": "node tests/e2e.mjs && node tests/e2e-ha.mjs && node tests/e2e-ai.mjs && node tests/e2e-access.mjs",
+    "test:unit": "node --test tests/unit.test.mjs tests/unit-access.test.mjs tests/unit-speech.test.mjs",
+    "test:e2e": "node tests/e2e.mjs && node tests/e2e-ha.mjs && node tests/e2e-ai.mjs && node tests/e2e-access.mjs && node tests/e2e-speech.mjs",
     "test:pa11y": "node tests/pa11y.mjs",
     "test": "npm run test:html && npm run test:unit && npm run test:e2e && npm run test:pa11y"
   },

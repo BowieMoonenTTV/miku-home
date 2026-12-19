@@ -92,6 +92,13 @@ body:has(dialog[open]) > :not(dialog) { visibility: hidden; }
 .als-helper.als-spaced .als-scan-controls { gap: 1.25rem; }
 @media (prefers-color-scheme: light) { .als-board button.als-scan { color: #fff; } }
 @media (forced-colors: active) { .als-board button.als-scan { outline: 6px solid Highlight; background: Highlight; color: HighlightText; } }
+/* Speech confirm-and-retry: large targets, no timeout, no flashing. */
+.speech-confirm { border: 3px solid var(--border); border-radius: 12px; padding: 0.75rem 1rem 1rem; margin: 1rem 0; background: var(--panel); }
+.speech-confirm[hidden] { display: none; }
+.speech-confirm h3 { margin: 0.25rem 0 0.5rem; font-size: 1.25rem; }
+.speech-confirm-heard { font-size: 1.35rem; font-weight: 700; margin: 0.5rem 0 0.75rem; }
+.speech-confirm-buttons button { flex: 1 1 10rem; min-height: 4.5rem; font-size: 1.25rem; font-weight: 800; }
+.speech-confirm-buttons #speech-confirm-send { background: var(--accent); color: var(--accent-ink); border: 3px solid var(--fg); }
 /* Deaf / hard-of-hearing visual reply alert: calm, static, high contrast; never blinks. */
 .visual-alert { border: 4px solid var(--focus); background: var(--focus); color: #000; font-weight: 700; padding: 0.6rem 0.8rem; border-radius: 10px; margin: 0.5rem 0; }
 @media (prefers-color-scheme: light) { .visual-alert { color: #fff; } }

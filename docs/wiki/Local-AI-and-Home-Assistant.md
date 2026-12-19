@@ -57,10 +57,33 @@ What Miku tells you, captioned and announced once to the screen reader and brail
 
 If the CyberPower PC is asleep, slow, or not set up, Miku says so and answers on this device instead. If Home Assistant is on, Home Assistant answers first. Typing always works.
 
-Still to come in v0.3: faster-whisper speech recognition, wake-on-LAN, and setup on the real CyberPower PC.
-
 More detail: [docs/addons/llm.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/addons/llm.md).
+
+## Local speech recognition on the CyberPower PC (v0.3, optional, off by default)
+
+1. Start faster-whisper on the CyberPower PC with an OpenAI-compatible server such as faster-whisper-server or speaches.
+2. Start the Miku Home server with that address. You can set `MIKU_OLLAMA_URL` and `MIKU_HA_URL` in the same command:
+
+   ```bash
+   MIKU_WHISPER_URL=http://cyberpower.local:8000 PORT=8080 node server/server.js
+   ```
+
+3. Open Miku Home from that server. In Settings, open "Local speech recognition on the CyberPower PC (faster-whisper, optional, off by default)" and tick "Use faster-whisper on my CyberPower PC".
+4. Optionally set the model and language, press "Save local speech settings", then "Check the CyberPower PC".
+
+The relay forwards only health, the model list and transcriptions. It stores and logs no audio or transcripts, passes no cookies, and limits request size.
+
+What Miku tells you, captioned and announced once:
+
+- Checking: "Checking the CyberPower PC for speech recognition…"
+- Awake: "The CyberPower PC is awake and faster-whisper is ready."
+- Listening and transcribing, while a recording is sent.
+- Asleep or off, too slow, or not set up: Miku says so and falls back to on-device speech recognition or typing.
+
+Still to come in v0.3: wake-on-LAN and setup on the real CyberPower PC.
+
+More detail: [docs/addons/speech-servers.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/addons/speech-servers.md).
 
 ## Testing status
 
-Both add-ons passed automated tests against mock servers: a mock Home Assistant and a mock Ollama server. Neither has been tested with a real Home Assistant, a real Cast speaker, the real CyberPower PC, Orca, or braille.
+These add-ons passed automated tests against mock servers: a mock Home Assistant, a mock Ollama server and a mock faster-whisper server. None has been tested with a real Home Assistant, a real Cast speaker, the real CyberPower PC, Orca, braille, or Bowie's own speech.

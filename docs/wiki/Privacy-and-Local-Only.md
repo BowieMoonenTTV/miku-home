@@ -11,7 +11,7 @@ The privacy notice in the app is a draft in plain language. It says it is not le
 
 ## Speech and replies
 
-When you press Speak, Vosk in the browser processes the audio on the device. The privacy notice says the audio is not recorded to disk and is not sent anywhere. The speech model is loaded from the same site that served the app.
+When you press Speak, Vosk in the browser processes the audio on the device, unless you turn on faster-whisper on your CyberPower PC. In that case a recording is sent only to your own faster-whisper server through the Miku Home relay, and it is not stored by Miku Home. The speech model is loaded from the same site that served the app.
 
 Spoken replies prefer voices the system marks as on-device (`localService`). When any voice is marked local, a network voice, such as one the code comment names "Google US English" in Chrome, is not chosen. Since v0.2.1-alpha, if no voice is marked local, as can happen with built-in voices on Android Chrome or the Android app, Miku falls back to the available voices or the device's default system voice instead of staying silent. The code comment says the app never makes network requests itself. The unit test checks that a saved voice and a default English voice are chosen. If no voice exists at all, replies stay in captions and the mode line says so.
 
@@ -38,7 +38,7 @@ The in-app support link opens `SUPPORT.md` on GitHub only when you choose it. `S
 
 ## Optional servers you configure
 
-If you turn on Home Assistant and save a token, what you say or type is sent to your own Home Assistant. If you turn on the local AI, it is sent to the Ollama model on your CyberPower PC. Both go through the Miku Home server on your home network or Tailscale, which passes on only a short list of requests, stores nothing, and refuses requests from other websites. The privacy page says those servers are yours. With both settings off, as shipped, those requests are not made.
+If you turn on Home Assistant and save a token, what you say or type is sent to your own Home Assistant. If you turn on the local AI, it is sent to the Ollama model on your CyberPower PC. If you turn on faster-whisper, a recording of what you say is sent to that speech server on your CyberPower PC. These go through the Miku Home server on your home network or Tailscale, which passes on only a short list of requests, stores nothing, and refuses requests from other websites. The privacy page says those servers are yours. With these settings off, as shipped, those requests are not made.
 
 The Android app has no INTERNET permission and the Flatpak has no network, so neither can reach these servers. On main, pull request 28 adds the normal VIBRATE permission to the Android build so the opt-in vibrations can work. INTERNET stays removed.
 
