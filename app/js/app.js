@@ -31,6 +31,8 @@ let whisper = null;
 let confirmSpeech = null;
 let greeted = false;
 let listenMode = "device"; // device | whisper
+let speechBusy = false; // true while a recording is being transcribed or otherwise processed
+let speechSession = 0;
 
 const prefs = JSON.parse(localStorage.getItem("miku.prefs") || "{}");
 function savePrefs() { localStorage.setItem("miku.prefs", JSON.stringify(prefs)); }
@@ -213,37 +215,55 @@ async function startWhisperListening() {
 }
 
 async function stopListening({ auto = false } = {}) {
-  if (!stopRec) return;
+  if (!stopRec || speechBusy) return;
   const s = stopRec;
+  const session = speechSession;
   stopRec = null;
+  speechBusy = true;
   setListening(false);
   playChime("stop");
   els.sttStatus.textContent = auto ? "Paused after silence. Processing what you said…" : "Processing what you said…";
-  if (listenMode === "whisper") {
-    const blob = await s();
-    if (!blob || blob.size < 32) { afterSpeech(""); return; }
-    const result = await whisper.transcribe(blob);
-    if (result.fallback) {
-      notify("Local speech", result.note, { error: true });
-      try { await startOnDeviceListening(); }
-      catch (e) {
-        stopRec = null; setListening(false); record("stt", e.message); hapticAlert("error");
-        els.sttStatus.textContent = whisperStateText(result.kind, { fallback: true }) + " Please type instead.";
-        els.input.focus();
+  try {
+    if (listenMode === "whisper") {
+      const blob = await s();
+      if (session !== speechSession) return;
+      if (!blob || blob.size < 32) { afterSpeech(""); return; }
+      // Consent can change while recording: never upload after faster-whisper is turned off.
+      if (!whisper || !whisper.active()) {
+        notify("Local speech", "Local speech recognition on the CyberPower PC is off. The recording was not sent. Speak again to listen on this device, or type instead.");
+        return;
       }
+      const result = await whisper.transcribe(blob);
+      if (session !== speechSession) return;
+      if (result.fallback) {
+        notify("Local speech", result.note, { error: true });
+        try { await startOnDeviceListening(); }
+        catch (e) {
+          stopRec = null; setListening(false); record("stt", e.message); hapticAlert("error");
+          els.sttStatus.textContent = whisperStateText(result.kind, { fallback: true }) + " Please type instead.";
+          els.input.focus();
+        }
+        return;
+      }
+      afterSpeech(result.text);
       return;
     }
-    afterSpeech(result.text);
-    return;
+    await s();
+  } finally {
+    if (session === speechSession) speechBusy = false;
   }
-  await s();
 }
 
 async function toggleListening() {
   unlockSpeech();
+  if (speechBusy) {
+    els.sttStatus.textContent = "Still processing what you said. Please wait, then speak or type.";
+    return;
+  }
   if (stopRec) { await stopListening({ auto: false }); return; }
   if (confirmSpeech) confirmSpeech.hide();
   stopSpeaking();
+  speechSession += 1;
   try {
     if (whisper && whisper.active() && recorderSupported()) await startWhisperListening();
     else await startOnDeviceListening();

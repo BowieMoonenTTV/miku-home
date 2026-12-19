@@ -172,6 +172,33 @@ async function speakOnce(page) {
   await ctx.close();
 }
 
+// 6b. Turning faster-whisper off during a recording does not upload the audio.
+{
+  const { ctx, page } = await open(base, { prefs: { whisper: { enabled: true, model: "Systran/faster-whisper-small", language: "" } } });
+  const before = whisper.requests.filter((r) => r.path === "/v1/audio/transcriptions").length;
+  await page.click("#speak-btn");
+  await page.waitForFunction(() => document.getElementById("speak-btn").getAttribute("aria-pressed") === "true", null, { timeout: 10000 });
+  await page.uncheck("#whisper-enabled");
+  await page.waitForTimeout(600);
+  await page.click("#speak-btn");
+  check("speech: turning faster-whisper off during recording does not upload audio", await waitCaption(page, /recording was not sent/)
+    && whisper.requests.filter((r) => r.path === "/v1/audio/transcriptions").length === before);
+  await ctx.close();
+}
+
+// 6c. Speak during a pending transcription does not start a second recording.
+{
+  const { ctx, page } = await open(base, { prefs: { whisper: { enabled: true, model: "Systran/faster-whisper-small", language: "" } } });
+  whisper.setMode("slow", 2500);
+  await speakOnce(page);
+  await page.click("#speak-btn");
+  check("speech: Speak during transcription waits instead of starting another recording", /Still processing what you said/.test(await page.textContent("#stt-status"))
+    && (await page.getAttribute("#speak-btn", "aria-pressed")) === "false");
+  await waitCaption(page, /Miku: Hi Bowie, it's Miku\./, 20000);
+  whisper.setMode("ok");
+  await ctx.close();
+}
+
 // 7. Confirm stays off: speech transcript is sent immediately.
 {
   const { ctx, page } = await open(base);
@@ -225,7 +252,7 @@ async function speakOnce(page) {
 // 10. Service worker never caches relay answers.
 {
   const sw = await (await fetch(base + "sw.js")).text();
-  check("speech: service worker skips stt/ and precaches the new modules", /\/stt\//.test(sw) && /js\/whisper\.js/.test(sw) && /js\/whisper-ui\.js/.test(sw) && /js\/speech-confirm\.js/.test(sw) && /miku-v0\.2\.1-3/.test(sw));
+  check("speech: service worker skips stt/ and precaches the new modules", /\/stt\//.test(sw) && /js\/whisper\.js/.test(sw) && /js\/whisper-ui\.js/.test(sw) && /js\/speech-confirm\.js/.test(sw) && /miku-v0\.2\.1-4/.test(sw));
 }
 
 // 11. Direct relay checks: allowlist, same-origin, sleeping.

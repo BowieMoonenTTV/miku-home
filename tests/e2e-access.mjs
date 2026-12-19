@@ -58,7 +58,7 @@ const done = (o) => { allExternal.push(...o.external); allErrors.push(...o.error
   check("access: with options off, a reply does not vibrate", (await vibes(page)).length === 0);
   check("access: with options off, no visual banner", await page.isHidden("#visual-alert"));
   const sw = await (await fetch(base + "sw.js")).text();
-  check("access: service worker cache miku-v0.2.1-3 precaches morse.js and als-helper.js", /miku-v0\.2\.1-3/.test(sw) && /js\/morse\.js/.test(sw) && /js\/als-helper\.js/.test(sw));
+  check("access: service worker cache miku-v0.2.1-4 precaches morse.js and als-helper.js", /miku-v0\.2\.1-4/.test(sw) && /js\/morse\.js/.test(sw) && /js\/als-helper\.js/.test(sw));
   done(o); await o.ctx.close();
 }
 
