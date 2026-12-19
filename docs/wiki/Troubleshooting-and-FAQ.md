@@ -25,7 +25,21 @@ The mode line says "Spoken replies: off, no on-device voice found, captions only
 
 Check "Speak replies aloud with Miku's voice". If "Let my screen reader read replies" is on, Miku's voice is off on purpose.
 
-The v0.1.0-beta Android APK does not speak replies. The v0.1.1-beta and v0.2.0-alpha APKs and current source speak through Android text-to-speech. Speech on a real phone is Not yet verified.
+The v0.1.0-beta Android APK does not speak replies. The v0.1.1-beta, v0.2.0-alpha, and v0.2.1-alpha APKs and current source speak through Android text-to-speech.
+
+On 18 December 2026, BowieMoonen's Android phone test found Miku silent, with "No on-device voice found: captions only". v0.2.1-alpha fixes this: Miku still prefers voices marked local, and falls back to the available voices or the device's default voice when Android reports none as local. Speech also unlocks when you tap the screen, for example No on the first-run dialog, Speak, or Send. The fix has passed automated tests only. A re-test on a real phone is Not yet verified.
+
+## Listening stops by itself
+
+Since v0.2.1-alpha, listening stops after a short silence, 3 seconds by default, and a gentle chime plays. If you need more time between words, choose 4 seconds or "Off (press Speak again to stop)" under "Auto-stop listening after silence" in Settings.
+
+## I asked about the weather today and got the date
+
+That was a bug before v0.2.1-alpha. Since then, weather and news questions that say "today" get an honest offline reply, because Miku Home runs locally with no internet access. Date and day questions still answer with the date.
+
+## The phone does not vibrate
+
+The vibration options from pull request 28 are off by default, and they are on the website and staging mirror only, not in the v0.2.1-alpha APK. The setting help names Android phones as devices that support vibration. If the device cannot vibrate, the page says "This device or browser does not support vibration output; captions and voice still work." Real vibration on a phone is Not yet verified.
 
 If "Let my screen reader read replies" is on, or you answered Yes to the first-run question, Miku's voice is off on purpose.
 
@@ -45,7 +59,7 @@ See the table on [[Getting-Started|Getting started]]. In standalone mode the hel
 
 ## Windows or macOS blocks the installer
 
-That matches the unsigned builds. Use the steps on [[Download-and-Install|Download and install]]. Install only from the release page, and compare the file with `SHA256SUMS` on the same release. The newest release, v0.2.0-alpha, includes `SHA256SUMS`.
+That matches the unsigned builds. Use the steps on [[Download-and-Install|Download and install]]. Install only from the release page, and compare the file with `SHA256SUMS` on the same release. The newest release, v0.2.1-alpha, includes a checksum file named `SHA256SUMS.txt`, which lists only the APK. The release page also shows a digest for each file. v0.2.0-alpha includes `SHA256SUMS`.
 
 ## The Flatpak window shows a sandbox error
 
@@ -61,7 +75,7 @@ Open "Error log (stays on this device)". Use "Copy error log" or "Save error log
 
 ## The public site and the mirror disagree
 
-On 18 December 2026, both GitHub Pages and the Vercel staging mirror served service worker `miku-v0.2.0-3`, the same as main, and the mirror sent its security headers. If an installed copy looks old, close it and open it again while online so it can pick up the new cache. See [[Privacy-and-Local-Only|Privacy and local only]].
+On 18 December 2026, both GitHub Pages and the Vercel staging mirror served service worker `miku-v0.2.1-2`, the same as main, and the mirror sent its security headers. If an installed copy looks old, close it and open it again while online so it can pick up the new cache. See [[Privacy-and-Local-Only|Privacy and local only]].
 
 ## Home Assistant or the local AI does not connect
 

@@ -33,7 +33,7 @@ More detail: [docs/addons/home-assistant.md](https://github.com/BowieMoonenTTV/m
 
 ## Local AI on the CyberPower PC (v0.3, first step, on main since 18 December 2026)
 
-This is merged on main and live on the website and staging mirror, but it is not in a released download yet.
+This is merged on main and live on the website and staging mirror. It is also included in the v0.2.1-alpha release of 18 December 2026, which was built from main after this change.
 
 1. Start the Miku Home server with the CyberPower PC's Ollama address. You can set `MIKU_HA_URL` in the same command:
 

@@ -15,6 +15,8 @@ This page describes the first run of the app in `app/index.html` and `app/js/app
 
 The first-run question is tested automatically. It is Not yet verified with real Orca or braille.
 
+Since v0.2.1-alpha, Miku greets you on launch. The greeting is: "Hi, I'm Miku. Miku Home is your local-only voice assistant. Everything runs on this device with no phoning home. Press Speak or type a message to start, or say "help" to hear what I can do." On the first visit, tapping No on the first-run dialog speaks the welcome aloud, and tapping Yes announces it once through the live region, with no double speech. In screen reader mode, Miku's voice stays off.
+
 After that:
 
 1. The status line starts as "Mode: starting…".
@@ -36,24 +38,26 @@ Captions use the names in `app/js/config.js`. The published file sets the user n
 
 ## Speak
 
-The Speak button's accessible name is Speak. Press it once to start listening and again to stop. The help text says: Press once to start listening and again to stop. Shortcut: Alt+Shift+S. If voice input is not available, type below.
+The Speak button's accessible name is Speak. Press it once to start listening and again to stop. Since v0.2.1-alpha, the help text says: Press once to start listening. Miku stops automatically after a short silence pause, or press again to stop early. Shortcut: Alt+Shift+S. If voice input is not available, type below. The silence pause is set in Settings, under "Auto-stop listening after silence". See [[Settings|Settings]].
 
 While listening, the button's pressed state is on. A visible hint says "Listening, press again to stop". That hint is hidden from screen readers. The accessible name stays Speak.
 
-Listening uses the microphone on the device. Audio is not written to disk and is not sent to a server. The bundled model is the Vosk small English model, vosk-model-small-en-us-0.15. The status line can show "Listening. Press Speak again when you're done." After you stop, it can show "Processing what you said…", then "Heard you." or "I didn't hear anything. You can type instead."
+Listening uses the microphone on the device. Audio is not written to disk and is not sent to a server. The bundled model is the Vosk small English model, vosk-model-small-en-us-0.15. With the default 3 second pause, the status line can show "Listening. Press Speak again to stop, or pause for 3 seconds." A gentle local chime plays when listening starts and when it stops. After you stop, or after the silence pause, it can show "Processing what you said…", then "Heard you." or "I didn't hear anything. You can type instead." If listening stopped by itself, the status says "Paused after silence. Processing what you said…".
 
 If this page cannot listen, the status says "Voice input isn't available in this browser or page. Please type instead." and the typing box is focused. The microphone needs a secure page (`https://` or `localhost`). If permission is denied, the status says the microphone permission was denied and asks you to type.
 
 ## What standalone mode answers
 
-These replies come from `app/js/replies.js`. The tests cover the greeting, an empty message, a time question, and a lights request. The other lines are what that function returns. The time and date use the device's locale.
+These replies come from `app/js/replies.js`. Before v0.2.1-alpha, any message containing "today" got today's date, even a weather or news question. That was fixed in v0.2.1-alpha. The tests cover the greeting, an empty message, a time question, and a lights request. The other lines are what that function returns. The time and date use the device's locale.
 
 | You send | Reply |
 | --- | --- |
 | Nothing | I didn't catch anything. You can type instead. |
 | hi, hello, hey, or those words after "say" | Hi Bowie, it's Miku. The names come from config. |
 | A message containing "time" | It's, then the local time. |
-| A message containing "date", "day", or "today" | Today is, then the local date. |
+| A date or day question, such as "what is the date", "what day is it", or just "today" | Today is, then the local date. |
+| A weather question, such as "what is the weather today" | I'm running locally on this device with no internet access, so I can't check the live weather. Everything stays offline and private. |
+| A news question, such as "what else has happened today and the news" | I'm running locally on this device with no internet access, so I can't check the news. Everything stays offline and private. |
 | help, or "what can you do" | In standalone mode I can say hi, tell the time and date, repeat my last reply, and read back what you type. Home Assistant controls come when the home server is online. |
 | A message containing light, lights, tv, cast, speaker, or google home | Home controls need Home Assistant, which isn't connected yet. I've noted your request in the captions. |
 | A message containing "thank" | You're welcome. |

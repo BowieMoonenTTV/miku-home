@@ -9,9 +9,13 @@ Settings are on the main page, under the heading Settings. They are stored in th
 
 ## Voice
 
-**Miku's voice (from this device).** A list of voices with `localService` set. Each option is the voice name and language. If none exist, the only option is "No on-device voice found: captions only".
+**Miku's voice (from this device).** A list of voices with `localService` set. Each option is the voice name and language. Since v0.2.1-alpha, if no voice is marked local, as can happen on Android Chrome or the Android app, the list falls back to the available voices or the device's default system voice, instead of staying silent. If none exist, the only option is "No on-device voice found: captions only".
 
 The app picks one voice and saves it: the saved voice, otherwise the device's default English voice, otherwise an `en-US` voice, otherwise any English voice, otherwise the first voice when sorted by name. The same list always gives the same voice. The choice is saved after voices finish loading, so later replies do not switch voice.
+
+## Auto-stop listening after silence
+
+Since v0.2.1-alpha, the list labelled "Auto-stop listening after silence" has four choices: "2 seconds", "3 seconds (default)", "4 seconds", and "Off (press Speak again to stop)". The help under it says: Stops listening automatically after a pause so you do not have to find the Stop button. Choose a longer pause if you need more time between words. A gentle local chime plays when listening starts and when it stops. The chimes are made on the device, with no sound files.
 
 ## Speaking speed
 
@@ -24,6 +28,37 @@ On Android builds from current source, the same speed is passed to Android's tex
 **Speak replies aloud with Miku's voice.** On by default, unless screen reader mode is on.
 
 **Let my screen reader read replies.** Off by default. Turning it on stops Miku's voice and turns the other checkbox off. Turning Miku's voice back on turns this one off. Captions stay either way. See [[Accessibility|Accessibility]].
+
+## Vibration and visual alerts
+
+Pull request 28, merged on 18 December 2026, adds a disclosure labelled "Vibration and visual alerts (optional, off by default)". It is live on the website and the staging mirror. It is not in a released download yet; the newest release, v0.2.1-alpha, came before it.
+
+- **Vibrate replies in Morse code.** Off by default. Each Miku reply is also sent as International Morse code vibrations: a short buzz is a dot and a longer buzz is a dash. Long replies vibrate only their first 120 characters.
+- **Morse code speed.** "Slow (120 ms dot)", "Medium (80 ms dot, default)", or "Fast (55 ms dot)".
+- **Test Morse vibration** sends "HI" in Morse code. **Stop vibration** stops a vibration that is running.
+- If the device or browser cannot vibrate, the page says "This device or browser does not support vibration output; captions and voice still work."
+- **Vibrate for status alerts.** Off by default. Short, different vibrations for listening started (one short buzz), reply ready (two short buzzes), and error or attention (two long buzzes).
+- **Visual flash alert on reply.** Off by default. Shows a calm, high-contrast "New reply" banner above the captions when Miku replies. It does not blink or strobe, and it stays still when your device asks for reduced motion. It is a visual alert only; it does not recognise sign language.
+
+Captions, voice, and screen reader announcements keep working as usual.
+
+## ALS & Switch Access Helper
+
+The checkbox "ALS & Switch Access Helper" is off by default. It was added in pull request 28 and is not in a released download yet. When it is on, a section "ALS & Switch Access Helper" appears with a "Quick phrases" board. The nine built-in phrases are Yes, No, Help, Water, Pain / Uncomfortable, Tired, Lights, What time is it?, and Repeat that.
+
+Under "Your own phrases", the field "New phrase" and the button "Add phrase" save your own phrases on this device only, up to 30. Each custom phrase has a Remove button. The help says: Saved only on this device. Press Enter or Add phrase.
+
+The disclosure "ALS / Motor & Switch Access Helper options" has:
+
+- **When a phrase is chosen:** "Speak phrase aloud" (the default) or "Ask Miku".
+- **Scanning speed:** 1.5, 2.5 (default), or 4 seconds per phrase. Press "Start scanning", then press "Switch trigger", Space, or Enter to choose the highlighted phrase.
+- **Eye-gaze dwell click:** Off (default), 1.2 seconds, or 2 seconds. It chooses a phrase when the pointer or eye-gaze cursor rests on it for that long. Moving away cancels.
+- **Tremor guard: ignore accidental repeat taps:** Off (default), 0.5 seconds, or 0.9 seconds.
+- **Extra-spaced large buttons.**
+
+Nothing in the helper closes or expires on a timer.
+
+All of these options passed automated tests only. They are Not yet verified with real vibration on an Android phone, a real switch, a real eye tracker, Orca, TalkBack, or braille.
 
 ## Keyboard shortcuts
 

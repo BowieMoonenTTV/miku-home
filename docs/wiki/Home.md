@@ -42,20 +42,28 @@ Staging mirror: <https://miku-home.vercel.app/> (status page: <https://miku-home
 
 ## Releases
 
-The newest release is [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha), a prerelease published on 8 December 2026. It is marked as a prerelease, not as the latest stable release. It has six app files plus `SHA256SUMS`: the Android APK (no INTERNET permission, backup off), the Linux Flatpak (no network), the Linux AppImage, the Windows installer, and the macOS disk image and app archive. The desktop builds are unsigned.
+The newest release is [v0.2.1-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.1-alpha), a prerelease published on 18 December 2026. It is marked as a prerelease, not as the latest stable release. It is an Android phone hotfix. It has five app files plus `SHA256SUMS.txt`: the Android APK (signed with the project key, no INTERNET permission, backup off), the Linux AppImage, the Windows installer, and the macOS disk image and app archive. The desktop builds are unsigned. There is no Flatpak file in this release; the newest Flatpak is on [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha).
 
-v0.2.0-alpha adds the optional Home Assistant add-on (off by default) and the first-run question "Do you use a screen reader?" with Decide later.
+v0.2.1-alpha fixes four issues that BowieMoonen's Android phone test found on 18 December 2026:
 
-Main has moved on since that release. It includes pull request 24 (15 December 2026, a security fix in a test-only package) and pull request 25 (18 December 2026, the first v0.3 step: the opt-in local AI relay for the CyberPower PC, off by default). These changes are live on the website and the staging mirror, but they are not in a released download yet.
+- Android voice: Miku still prefers voices the device marks as local, and now falls back to the available voices or the device's default voice when Android reports no local voice, instead of staying silent with "No on-device voice found: captions only".
+- A launch greeting: Miku introduces Miku Home on launch, says everything runs locally on this device with no phoning home, and invites you to speak or type.
+- The standalone "today" matcher: weather or news questions that say "today" now get an honest offline reply instead of today's date.
+- Hands-free voice input: listening stops by itself after a short silence (3 seconds by default), with gentle local start and stop chimes.
 
-Earlier prereleases are [v0.1.1-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta) and [v0.1.0-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta). The changes are listed in [CHANGELOG.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/CHANGELOG.md), and the plan is in [ROADMAP.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/ROADMAP.md).
+v0.2.1-alpha also includes the earlier changes that were on main: the opt-in local AI relay for the CyberPower PC (off by default). It was checked by automated tests only. A re-test on a real Android phone, with Orca, braille, and TalkBack, is still pending.
+
+Main has moved on since that release. Pull request 28 (18 December 2026) adds opt-in Morse code vibration replies, haptic status alerts, a visual "New reply" alert, and the ALS & Switch Access Helper. These are live on the website and the staging mirror, but they are not in a released download yet. No new Android APK includes pull request 28. Pull request 29 (18 December 2026) records this status in the roadmap and adds a planned 5-to-10-year vision. See [[Settings|Settings]] and [[Accessibility|Accessibility]].
+
+Earlier prereleases are [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha), [v0.1.1-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta) and [v0.1.0-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta). The changes are listed in [CHANGELOG.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/CHANGELOG.md), and the plan is in [ROADMAP.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/ROADMAP.md).
 
 ## Not yet verified
 
 Automated tests pass, but none of these have been confirmed on real devices or with real assistive technology yet:
 
 - A full walkthrough with the Orca screen reader on Linux.
-- The Android app on a phone with TalkBack.
+- A re-test of the v0.2.1-alpha Android app on a phone with TalkBack. BowieMoonen's Android test on 18 December 2026 found the issues that v0.2.1-alpha fixes; the fixes themselves have passed automated tests only.
+- The pull request 28 vibration, switch, and eye-gaze options with real vibration, switches, and eye trackers.
 - VoiceOver on an iPhone, and a braille display.
 - Windows, macOS, AppImage, and Flatpak on real computers.
 - A real Home Assistant and a real Cast or Google Home speaker.

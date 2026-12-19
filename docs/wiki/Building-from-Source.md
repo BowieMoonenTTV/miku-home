@@ -43,15 +43,15 @@ npm run android:init
 cd android && ./gradlew assembleRelease
 ```
 
-`android:init` is for the first time. It generates `android/`, which is not committed. Later syncs use `npm run android:sync` from `mobile/`. The version name comes from `mobile/package.json` (`0.2.0-alpha`). The version code is computed. For `0.2.0-alpha` the formula gives 20010, and for `0.1.1-beta` the formula in `mobile/version-code.mjs` and the changelog both give 10130. The unit test checks the formula, including `versionCode("0.1.0-beta") === 10030`. The first published APK used version code 100 under an older formula.
+`android:init` is for the first time. It generates `android/`, which is not committed. Later syncs use `npm run android:sync` from `mobile/`. The version name comes from `mobile/package.json` (`0.2.1-alpha`). The version code is computed. The v0.2.1-alpha release notes give version code 20110. For `0.2.0-alpha` the formula gives 20010, and for `0.1.1-beta` the formula in `mobile/version-code.mjs` and the changelog both give 10130. The unit test checks the formula, including `versionCode("0.1.0-beta") === 10030`. The first published APK used version code 100 under an older formula.
 
 The APK is signed only when the Android signing secrets exist. Otherwise CI uploads an unsigned APK and the workflow says that file is not installable. See `docs/signing.md` for the secret names. Do not commit a keystore.
 
-The app bundles the web files and the speech model. It requests the microphone and `MODIFY_AUDIO_SETTINGS`. It does not request INTERNET. Backup of app data is off in the current source.
+The app bundles the web files and the speech model. It requests the microphone and `MODIFY_AUDIO_SETTINGS`. It does not request INTERNET. On main, since pull request 28, the build also adds the normal VIBRATE permission for the opt-in vibrations. The released v0.2.1-alpha APK came before that change. Backup of app data is off in the current source.
 
 ## Desktop (Windows, macOS, Linux)
 
-From `desktop/README.md`. The wrapper is Tauri 2. The product name is Miku Home. The version in `desktop/src-tauri/tauri.conf.json` is `0.2.0-alpha`. The app id is `io.github.bowiemoonenttv.miku-home`.
+From `desktop/README.md`. The wrapper is Tauri 2. The product name is Miku Home. The version in `desktop/src-tauri/tauri.conf.json` is `0.2.1-alpha`. The app id is `io.github.bowiemoonenttv.miku-home`.
 
 ```bash
 cd desktop
