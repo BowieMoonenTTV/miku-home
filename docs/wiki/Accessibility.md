@@ -57,7 +57,7 @@ NVDA is named in the README and in `CONTRIBUTING.md` as a screen reader you can 
 
 TalkBack is the Android example. The README and the v0.1.0-beta release notes say the APK has not been tested on a phone or with TalkBack. Not yet verified.
 
-The v0.1.0-beta APK does not speak replies itself, because that build predates Android text-to-speech. Captions are still in the live region. Current source, including the v0.2.0-alpha release, speaks through Android's on-device text-to-speech at the saved speed. The end-to-end test checks that path with a fake Android bridge, not on a phone. The v0.2.0-alpha APK is on the release page. It has not been tried on a phone.
+The v0.1.0-beta APK does not speak replies itself, because that build predates Android text-to-speech. Captions are still in the live region. Current source, including the v0.2.0-alpha and v0.2.1-alpha releases, speaks through Android's on-device text-to-speech at the saved speed. The end-to-end test checks that path with a fake Android bridge, not on a phone. BowieMoonen's Android phone test on 18 December 2026 found Miku silent, with "No on-device voice found: captions only". v0.2.1-alpha fixes that by falling back to the available voices or the device's default voice when Android reports no local voice. The v0.2.1-alpha APK is the newest on the release page. The fix has passed automated tests only; a re-test on a phone is Not yet verified.
 
 ### VoiceOver
 
@@ -94,6 +94,26 @@ When Home Assistant or the local AI on the CyberPower PC is on, every result and
 
 These messages are tested automatically against mock servers. They are Not yet verified with a real screen reader, braille display, Home Assistant, or CyberPower PC.
 
+## Launch greeting and hands-free listening
+
+Since v0.2.1-alpha, Miku greets you on launch and says everything runs locally on this device. On the first visit, answering Yes to the screen reader question announces the greeting once through the live region, and answering No speaks it aloud. Listening can stop by itself after a silence pause, so you do not have to find the Stop button. The pause is 3 seconds by default and can be changed in Settings. Gentle local chimes mark the start and stop of listening. See [[Settings|Settings]].
+
+These changes came from BowieMoonen's Android phone test on 18 December 2026. They have passed automated tests only. A re-test with a real phone, Orca, TalkBack, or braille is Not yet verified.
+
+## Vibration, visual alerts, and switch access
+
+Pull request 28, merged on 18 December 2026 and live on the website and staging mirror, adds optional accessibility features. All are off by default and stay on this device. None of them is in a released download yet.
+
+- **Morse code vibration replies.** Replies also vibrate in International Morse code, at Slow, Medium, or Fast speed, with Test and Stop buttons.
+- **Haptic status alerts.** Different short vibrations for listening started, reply ready, and error or attention.
+- **Visual reply alert.** A calm, high-contrast "New reply" banner that never blinks or strobes, including with reduced motion. It is a visual alert only and does not recognise sign language.
+- **ALS & Switch Access Helper.** Nine built-in quick phrases and custom phrases saved on the device, single-switch auto-scan, eye-gaze dwell click, a tremor guard for accidental repeat taps, and extra-spaced large buttons. Nothing in the helper closes or expires on a timer.
+- The caption list can now be reached with the keyboard when it scrolls.
+
+The Android build on main adds the normal VIBRATE permission so the vibrations can work in the Android app. INTERNET stays removed.
+
+These features passed unit, end-to-end with axe, and pa11y automated tests. They are Not yet verified with real Android vibration, a real switch, a real eye tracker, Orca, TalkBack, or braille.
+
 ## Reduced motion and the avatar
 
 The avatar checkbox is off unless you turn it on. The stage is `aria-hidden`. Its state is also written as plain text, such as "Avatar: resting.", "Avatar: listening.", "Avatar: thinking.", and "Avatar: talking." That text is not a live region.
@@ -106,4 +126,4 @@ With reduced motion, the end-to-end test checks that the avatar can stay on, tha
 
 Inside the app, "Run accessibility check on this page" loads the vendored axe-core and reports either "No automatic accessibility issues found" plus a pass count, or a count of issue types and their ids. That button runs on your device.
 
-On 18 December 2026, the Accessibility and privacy tests workflow on main commit `6595121` (pull request 25) finished with success. That run covered the local AI relay. Automated checks cannot prove accessibility. See [[Tests-and-Status|Tests and status]].
+On 18 December 2026, the Accessibility and privacy tests workflow on main commit `4c01249` (the merge of pull request 29) finished with success. That run covered v0.2.1-alpha and pull request 28. Automated checks cannot prove accessibility. See [[Tests-and-Status|Tests and status]].

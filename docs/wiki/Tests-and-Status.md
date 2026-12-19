@@ -29,7 +29,13 @@ CI runs the accessibility and privacy tests on every push and pull request.
 
 ## Latest results
 
-On 18 December 2026, the Accessibility and privacy tests and Docs workflows on main commit `6595121` (the merge of pull request 25, the local AI relay) finished with success. On the same code, the local suite passed: html-validate, 42 unit tests, 95 end-to-end checks, 34 Home Assistant checks, 35 local AI checks, and pa11y with 0 errors. The live staging mirror also passed 95 of 95 end-to-end checks with 0 accessibility errors. These are automated results only.
+On 18 December 2026, the Accessibility and privacy tests, Docs, and Deploy staging workflows on main commit `4c01249` (the merge of pull request 29) finished with success. The same workflows also succeeded on the merges of pull request 27 (v0.2.1-alpha) and pull request 28.
+
+The pull request 27 description reported: html-validate 0 errors, 48 of 48 unit tests, 105 of 105 end-to-end checks (axe 0 violations, 0 external requests), 34 of 34 Home Assistant checks, 35 of 35 local AI checks, and pa11y with 0 WCAG2AA errors on 5 views.
+
+The pull request 28 description reported: html-validate clean, 59 of 59 unit tests, 105 of 105 main end-to-end checks, 34 of 34 Home Assistant checks, 35 of 35 local AI checks, 57 of 57 checks in the new access end-to-end test, and pa11y with 0 WCAG2AA errors on 6 views.
+
+These are automated results only. They do not confirm the app on a real device.
 
 The v0.2.0-alpha release notes reported, for that release, 35 unit tests, 95 end-to-end checks, 34 Home Assistant checks, and pa11y passing.
 
@@ -38,7 +44,8 @@ The v0.2.0-alpha release notes reported, for that release, 35 unit tests, 95 end
 None of these has been done yet:
 
 - A full walkthrough with Orca on Linux, and with braille.
-- The Android APK on a real phone with TalkBack.
+- A re-test of the v0.2.1-alpha Android APK on a real phone with TalkBack. BowieMoonen's Android test on 18 December 2026 found the four issues that v0.2.1-alpha fixes. The fixes have passed automated tests only.
+- The pull request 28 options with real Android vibration, a real switch, and a real eye tracker.
 - VoiceOver on an iPhone.
 - Windows, macOS, AppImage, and Flatpak on real machines.
 - A real Home Assistant, with its Piper voice, and a real Cast or Google Home speaker.
@@ -49,26 +56,37 @@ None of these has been done yet:
 
 | Tag | What it is | Notes |
 | --- | --- | --- |
-| [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha) | Prerelease, 8 December 2026, not latest | Android APK, Flatpak, AppImage, Windows installer, macOS disk image and app archive, and `SHA256SUMS`. Built by CI from its tag. Adds the optional Home Assistant add-on and the first-run screen reader question. |
+| [v0.2.1-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.1-alpha) | Prerelease, 18 December 2026, newest, not latest stable | Android APK (signed, no INTERNET, backup off), AppImage, Windows installer, macOS disk image and app archive, and `SHA256SUMS.txt` (which lists only the APK). No Flatpak file. Android phone hotfix. Automated tests only; re-test pending. |
+| [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha) | Prerelease, 8 December 2026 | Android APK, Flatpak, AppImage, Windows installer, macOS disk image and app archive, and `SHA256SUMS`. Built by CI from its tag. Adds the optional Home Assistant add-on and the first-run screen reader question. |
 | [v0.1.1-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta) | Prerelease, 8 December 2026 | Android APK, Flatpak, AppImage, Windows installer, macOS disk image and app archive, and `SHA256SUMS`. |
 | [v0.1.0-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta) | Prerelease, 26 October 2026 | APK, Flatpak, `.deb`, AppImage, Windows installer, macOS disk image, and `SHA256SUMS`. Predates the screen reader mode and later fixes. |
 | [v0.1.0-beta-pr5](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta-pr5) | Test prerelease, 26 October 2026 | The release notes say it is unverified on a real device. |
 
-## Changes on main since v0.2.0-alpha
+## Changes before v0.2.1-alpha
+
+These were merged after v0.2.0-alpha and are included in v0.2.1-alpha:
 
 - Pull request 24, 15 December 2026: updated `ws`, a package only the automated tests use, to fix a memory exhaustion advisory. The app itself did not change.
 - Pull request 25, 18 December 2026: the first v0.3 step, the opt-in local AI relay for Ollama on the CyberPower PC, off by default. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
+- Pull request 26, 18 December 2026: updated the wiki in `docs/wiki`.
 
-These are on the website and the staging mirror. They are not in a released download yet. No new release has been made.
+## Changes on main since v0.2.1-alpha
 
-`desktop/src-tauri/tauri.conf.json` and `mobile/package.json` say version `0.2.0-alpha`. The root `package.json` still says `0.1.0`.
+- Pull request 28, 18 December 2026, merged at `44a16f3`: opt-in Morse code vibration replies, haptic status alerts, the visual "New reply" alert, and the ALS & Switch Access Helper. The Android build adds the normal VIBRATE permission; INTERNET stays removed. See [[Settings|Settings]] and [[Accessibility|Accessibility]].
+- Pull request 29, 18 December 2026: adds two sections to [ROADMAP.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/ROADMAP.md). "Shipped and verified today" records pull request 28. "5-to-10-year long-term vision (planned, not built yet)" lists permanent core guarantees (MIT, free, local-only, zero cloud, zero telemetry, remote access only through Tailscale), store and device parity after real-device accessibility gates, deeper local-only assistive technology, future on-device ASL and camera research, and a paid disabled-led testing and contributor program. Nothing in the vision section is built yet.
+
+Pull request 28 is on the website and the staging mirror. It is not in a released download yet. No new Android APK includes it; the newest release is still v0.2.1-alpha.
+
+The root `package.json`, `mobile/package.json`, and `desktop/src-tauri/tauri.conf.json` say version `0.2.1-alpha`.
 
 ## Public sites
 
 Checked on 18 December 2026:
 
-- <https://bowiemoonenttv.github.io/miku-home/> served `sw.js` cache `miku-v0.2.0-3`.
-- <https://miku-home.vercel.app/> served `sw.js` cache `miku-v0.2.0-3`, with its security headers.
+- <https://bowiemoonenttv.github.io/miku-home/> served `sw.js` cache `miku-v0.2.1-2`.
+- <https://miku-home.vercel.app/> served `sw.js` cache `miku-v0.2.1-2`.
+
+Both match the cache name on main after pull request 28.
 
 ## One README sentence disagrees with the code
 
