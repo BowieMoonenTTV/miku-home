@@ -6,6 +6,9 @@ import { setupFirstRun, firstRunNeeded } from "./first-run.js";
 import { installLocalCrashLog, logAsText, clearLog, record } from "./crash.js";
 import { setupHa } from "./ha-ui.js";
 import { setupAi } from "./ai-ui.js";
+import { setupWhisper } from "./whisper-ui.js";
+import { setupSpeechConfirm } from "./speech-confirm.js";
+import { recorderSupported, startRecording, whisperStateText } from "./whisper.js";
 import { vibrateMorse, vibrateAlert, stopMorseVibration, vibrationSupported, clampMorseSpeed, textToMorse, UNSUPPORTED_NOTE } from "./morse.js";
 import { setupAlsHelper } from "./als-helper.js";
 
@@ -24,7 +27,10 @@ let stopRec = null;
 let avatar = null;
 let ha = null;
 let ai = null;
+let whisper = null;
+let confirmSpeech = null;
 let greeted = false;
+let listenMode = "device"; // device | whisper
 
 const prefs = JSON.parse(localStorage.getItem("miku.prefs") || "{}");
 function savePrefs() { localStorage.setItem("miku.prefs", JSON.stringify(prefs)); }
@@ -161,6 +167,51 @@ function setListening(on) {
   avatarState(on ? "listening" : "idle");
 }
 
+function afterSpeech(t) {
+  const text = String(t || "").trim();
+  els.sttStatus.textContent = text ? "Heard you." : "I didn't hear anything. You can type instead.";
+  if (!text) return;
+  if (confirmSpeech && confirmSpeech.offer(text)) return;
+  handle(text);
+}
+
+async function startOnDeviceListening() {
+  if (!sttSupported()) { els.sttStatus.textContent = "Voice input isn't available in this browser or page. Please type instead."; hapticAlert("error"); els.input.focus(); return; }
+  const silenceSec = clampSilenceSeconds(prefs.silenceSeconds);
+  listenMode = "device";
+  setListening(true);
+  stopRec = await startListening({
+    silenceMs: silenceSec * 1000,
+    onAutoStop: () => { stopListening({ auto: true }); },
+    onStatus: (m) => { els.sttStatus.textContent = m; },
+    onPartial: () => { els.sttStatus.textContent = "Listening…"; },
+    onFinal: (t) => { afterSpeech(t); },
+  });
+  playChime("start");
+  hapticAlert("listening");
+  els.sttStatus.textContent = silenceSec > 0
+    ? `Listening. Press Speak again to stop, or pause for ${silenceSec} seconds.`
+    : "Listening. Press Speak again when you're done.";
+}
+
+async function startWhisperListening() {
+  const silenceSec = clampSilenceSeconds(prefs.silenceSeconds);
+  listenMode = "whisper";
+  setListening(true);
+  whisper.noteListening();
+  const stopRecFn = await startRecording({
+    silenceMs: silenceSec * 1000,
+    onAutoStop: () => { stopListening({ auto: true }); },
+    onStatus: (m) => { els.sttStatus.textContent = m; },
+  });
+  stopRec = stopRecFn;
+  playChime("start");
+  hapticAlert("listening");
+  els.sttStatus.textContent = silenceSec > 0
+    ? `Listening. Press Speak again to stop, or pause for ${silenceSec} seconds.`
+    : "Listening. Press Speak again when you're done.";
+}
+
 async function stopListening({ auto = false } = {}) {
   if (!stopRec) return;
   const s = stopRec;
@@ -168,29 +219,34 @@ async function stopListening({ auto = false } = {}) {
   setListening(false);
   playChime("stop");
   els.sttStatus.textContent = auto ? "Paused after silence. Processing what you said…" : "Processing what you said…";
+  if (listenMode === "whisper") {
+    const blob = await s();
+    if (!blob || blob.size < 32) { afterSpeech(""); return; }
+    const result = await whisper.transcribe(blob);
+    if (result.fallback) {
+      notify("Local speech", result.note, { error: true });
+      try { await startOnDeviceListening(); }
+      catch (e) {
+        stopRec = null; setListening(false); record("stt", e.message); hapticAlert("error");
+        els.sttStatus.textContent = whisperStateText(result.kind, { fallback: true }) + " Please type instead.";
+        els.input.focus();
+      }
+      return;
+    }
+    afterSpeech(result.text);
+    return;
+  }
   await s();
 }
 
 async function toggleListening() {
   unlockSpeech();
   if (stopRec) { await stopListening({ auto: false }); return; }
-  if (!sttSupported()) { els.sttStatus.textContent = "Voice input isn't available in this browser or page. Please type instead."; hapticAlert("error"); els.input.focus(); return; }
+  if (confirmSpeech) confirmSpeech.hide();
   stopSpeaking();
-  const silenceSec = clampSilenceSeconds(prefs.silenceSeconds);
   try {
-    setListening(true);
-    stopRec = await startListening({
-      silenceMs: silenceSec * 1000,
-      onAutoStop: () => { stopListening({ auto: true }); },
-      onStatus: (m) => { els.sttStatus.textContent = m; },
-      onPartial: () => { els.sttStatus.textContent = "Listening…"; },
-      onFinal: (t) => { els.sttStatus.textContent = t ? "Heard you." : "I didn't hear anything. You can type instead."; if (t) handle(t); },
-    });
-    playChime("start");
-    hapticAlert("listening");
-    els.sttStatus.textContent = silenceSec > 0
-      ? `Listening. Press Speak again to stop, or pause for ${silenceSec} seconds.`
-      : "Listening. Press Speak again when you're done.";
+    if (whisper && whisper.active() && recorderSupported()) await startWhisperListening();
+    else await startOnDeviceListening();
   } catch (e) {
     stopRec = null; setListening(false); record("stt", e.message); hapticAlert("error");
     els.sttStatus.textContent = "Voice input couldn't start (" + (e.name === "NotAllowedError" ? "microphone permission was denied" : e.message) + "). Please type instead.";
@@ -198,7 +254,7 @@ async function toggleListening() {
   }
 }
 
-function sendTyped() { unlockSpeech(); const v = els.input.value; els.input.value = ""; handle(v); }
+function sendTyped() { unlockSpeech(); if (confirmSpeech) confirmSpeech.hide(); const v = els.input.value; els.input.value = ""; handle(v); }
 
 els.speak.addEventListener("click", toggleListening);
 els.send.addEventListener("click", sendTyped);
@@ -380,6 +436,17 @@ ha = setupHa({ prefs, savePrefs, config, notify, record, onChange: () => detectM
 // Optional local AI on the CyberPower PC (off by default; reached only through the local relay)
 ai = setupAi({ prefs, savePrefs, config, notify, record, onChange: () => detectMode() });
 
+// Optional faster-whisper on the CyberPower PC (off by default; reached only through the local relay)
+whisper = setupWhisper({ prefs, savePrefs, notify, record, onChange: () => detectMode() });
+
+// Opt-in confirm-and-retry after speech (off by default)
+confirmSpeech = setupSpeechConfirm({
+  prefs, savePrefs, notify,
+  onSend: (t) => handle(t),
+  onRetry: () => { toggleListening(); },
+  input: els.input,
+});
+
 // In-app accessibility check (vendored axe-core, runs locally)
 els.axe.addEventListener("click", async () => {
   els.axeOut.textContent = "Checking…";
@@ -393,6 +460,7 @@ function renderVoiceAndMode(voices) {
   if (ha && ha.active()) parts.push(ha.label());
   if (ai && ai.active()) parts.push("Local AI (CyberPower PC)");
   else if (config.ollamaUrl) parts.push("Ollama brain");
+  if (whisper && whisper.active()) parts.push("Local speech (CyberPower PC)");
   const engine = engineName();
   els.voice.textContent = "";
   if (!voices.length) {
@@ -413,7 +481,9 @@ function renderVoiceAndMode(voices) {
   const spokenText = voices.length
     ? "Spoken replies: on-device voice"
     : (engine === "none" ? "Spoken replies: off, no on-device voice found, captions only" : "Spoken replies: device default voice");
-  const listen = sttSupported() ? "Listening: on this device" : "Listening: not available here, type instead";
+  const listen = (whisper && whisper.active() && recorderSupported())
+    ? "Listening: faster-whisper on the CyberPower PC, with on-device fallback"
+    : (sttSupported() ? "Listening: on this device" : "Listening: not available here, type instead");
   els.mode.textContent = `Mode: ${parts.length ? parts.join(" + ") : "Standalone"}. ${spokenText}. ${listen}.`;
 }
 
@@ -427,7 +497,7 @@ onVoicesChanged((voices) => { renderVoiceAndMode(voices); });
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch((e) => record("sw", e.message));
 }
-window.__miku = { handle, localVoices, engineName, playChime, get avatar() { return avatar; }, get prefs() { return { ...prefs }; } };
+window.__miku = { handle, afterSpeech, localVoices, engineName, playChime, get avatar() { return avatar; }, get prefs() { return { ...prefs }; } };
 
 // One-time first-run question: "Do you use a screen reader?" Only when nothing is saved,
 // and not when the address says ?screenreader=1 (that default is used, but never saved).
