@@ -84,7 +84,7 @@ See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]]. Tested automati
 
 ## Local AI on the CyberPower PC
 
-A disclosure labelled "Local AI on the CyberPower PC (optional, off by default)". Tick "Use the local AI on my CyberPower PC" to turn it on. The model name field is "Local AI model name" (usually `llama3.2:3b`). The buttons are "Save local AI model" and "Check the CyberPower PC". A status line under them starts as "Local AI: off." and then says whether the CyberPower PC is being checked, waiting, awake, asleep, or not set up.
+A disclosure labelled "Local AI on the CyberPower PC (optional, off by default)". Tick "Use the local AI on my CyberPower PC" to turn it on. The model name field is "Local AI model name" (usually `llama3.2:3b`). There is also "Allow waking the CyberPower PC with Wake-on-LAN (optional, off by default)". The buttons are "Save local AI model", "Check the CyberPower PC" and "Wake the CyberPower PC". While the Wake-on-LAN opt-in is off, the wake button and typing "wake the cyberpower pc" send nothing and Miku says "Wake-on-LAN is off." Wake needs the server started with `MIKU_WOL_MAC` and wake-on-LAN switched on in the CyberPower PC's BIOS; it is tested only against a mock, not the real CyberPower PC. A status line under them starts as "Local AI: off." and then says whether the CyberPower PC is being checked, waiting, awake, asleep, or not set up.
 
 It works only through the Miku Home server on your home network or Tailscale, started with `MIKU_OLLAMA_URL`. If the CyberPower PC is asleep, slow, or not set up, Miku says so and answers on this device. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
 

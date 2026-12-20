@@ -271,6 +271,8 @@
         <summary>Local AI on the CyberPower PC (optional, off by default)</summary>
         <p class="help">Lets Miku ask a local AI model (Ollama) on your CyberPower PC for answers. Nothing is sent there until you turn it on here. It works only through the Miku Home server on your home network or Tailscale; the public test site cannot reach it. If the CyberPower PC is asleep or off, Miku tells you and answers on this device instead. Typing always works.</p>
         <label class="check"><input id="ai-enabled" type="checkbox"> Use the local AI on my CyberPower PC</label>
+        <label class="check"><input id="wol-enabled" type="checkbox" aria-describedby="wol-enabled-help"> Allow waking the CyberPower PC with Wake-on-LAN (optional, off by default)</label>
+        <p id="wol-enabled-help" class="help">Off by default. While this is off, pressing "Wake the CyberPower PC" or typing "wake the cyberpower pc" sends nothing.</p>
         <div class="field">
           <label for="ai-model">Local AI model name</label>
           <input id="ai-model" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="ai-model-help ai-model-error">
@@ -280,7 +282,9 @@
         <div class="row">
           <button id="ai-save" type="button">Save local AI model</button>
           <button id="ai-check" type="button">Check the CyberPower PC</button>
+          <button id="ai-wake" type="button" aria-describedby="ai-wake-help">Wake the CyberPower PC</button>
         </div>
+        <p id="ai-wake-help" class="help">Wake needs the Miku Home server on your home network or Tailscale, started with the CyberPower PC's wake address, and wake-on-LAN switched on in the CyberPower PC's BIOS and network adapter settings. Miku sends one wake signal, then checks for up to 90 seconds. You can keep typing meanwhile.</p>
         <p id="ai-status">Local AI: off.</p>
       </details>
       <details id="whisper-settings">

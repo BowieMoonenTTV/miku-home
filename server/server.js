@@ -28,7 +28,15 @@
 // audio and transcripts are never stored or logged, and the body is size-limited. If the
 // CyberPower PC is asleep or off, the relay answers 503 {"error":"sleeping"} with
 // X-Miku-STT-Proxy: 1 so the app can fall back to on-device speech or typing.
+// Optional wake-on-LAN for the CyberPower PC (off unless MIKU_WOL_MAC is set):
+//   MIKU_WOL_MAC=aa:bb:cc:dd:ee:ff PORT=8080 node server/server.js
+//   (optional: MIKU_WOL_BROADCAST=<broadcast-address>, MIKU_WOL_PORT=9)
+// The app sends POST wol/wake to this same server, so the CSP (connect-src 'self') never
+// changes. The browser cannot choose the address: the server sends ONE magic packet, only to the
+// MAC address set here, at most once every 10 seconds. It stores and logs nothing and passes no
+// cookies. Same network and tailnet rules as above.
 import { createServer } from "node:http";
+import { createSocket } from "node:dgram";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -185,12 +193,64 @@ async function sttRelay(req, res, url, target, fetchImpl, timeouts) {
   res.end(buf);
 }
 
+// Wake-on-LAN. The magic packet is 6 bytes of 0xFF followed by the MAC address 16 times (102 bytes).
+export const WOL_MIN_GAP_MS = 10000;
+const MAC_RE = /^[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}$/;
+const IPV4_RE = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
+
+export function wolPacket(mac) {
+  if (typeof mac !== "string" || !MAC_RE.test(mac)) return null;
+  const bytes = Buffer.from(mac.replace(/[:-]/g, ""), "hex");
+  return Buffer.concat([Buffer.alloc(6, 0xff), ...Array.from({ length: 16 }, () => bytes)]);
+}
+
+// One MAC address and one broadcast address from the server's own settings, or null (wake off).
+export function wolTarget({ mac, broadcast, port } = {}) {
+  const packet = wolPacket(mac);
+  if (!packet) return null;
+  const addr = broadcast ? String(broadcast) : "255.255.255.255";
+  const p = port === undefined || port === "" ? 9 : Number(port);
+  if (!IPV4_RE.test(addr) || !Number.isInteger(p) || p < 1 || p > 65535) return null;
+  return { packet, addr, port: p };
+}
+
+function sendPacket({ packet, addr, port }) {
+  return new Promise((resolve, reject) => {
+    const sock = createSocket("udp4");
+    sock.once("error", (e) => { try { sock.close(); } catch { /* already closed */ } reject(e); });
+    sock.bind(0, () => {
+      try { sock.setBroadcast(true); } catch { /* a unicast address is fine */ }
+      sock.send(packet, port, addr, (err) => { try { sock.close(); } catch { /* already closed */ } err ? reject(err) : resolve(); });
+    });
+  });
+}
+
+async function wolRoute(req, res, url, wol, state, send) {
+  const json = (status, obj, extra = {}) => { res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...SECURITY, ...extra }); res.end(JSON.stringify(obj)); };
+  if (!wol) return json(503, { error: "not-configured" }, { "X-Miku-WOL-Proxy": "not-configured" });
+  // Only the app's own same-origin POST is accepted. Browsers always send Origin on a POST
+  // (fetch and forms), so a missing Origin means the request did not come from the app.
+  const origin = req.headers.origin;
+  if (origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) return json(403, { error: "cross-origin" });
+  if (req.method !== "POST" || url.pathname !== "/wol/wake" || url.search) return json(404, { error: "not-allowed" });
+  req.resume(); // the body, if any, is ignored: the browser never chooses what is sent
+  const now = Date.now();
+  if (now - state.last < state.minGapMs) return json(429, { error: "too-soon" });
+  state.last = now;
+  try { await send(wol); } catch { state.last = 0; return json(502, { error: "send-failed" }); }
+  return json(200, { sent: true });
+}
+
 export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, ollamaUrl = process.env.MIKU_OLLAMA_URL, whisperUrl = process.env.MIKU_WHISPER_URL, fetch: fetchImpl = globalThis.fetch,
   aiStatusTimeoutMs = AI_STATUS_TIMEOUT, aiAnswerTimeoutMs = AI_ANSWER_TIMEOUT,
-  whisperStatusTimeoutMs = STT_STATUS_TIMEOUT, whisperTranscribeTimeoutMs = STT_TRANSCRIBE_TIMEOUT } = {}) {
+  whisperStatusTimeoutMs = STT_STATUS_TIMEOUT, whisperTranscribeTimeoutMs = STT_TRANSCRIBE_TIMEOUT,
+  wolMac = process.env.MIKU_WOL_MAC, wolBroadcast = process.env.MIKU_WOL_BROADCAST, wolPort = process.env.MIKU_WOL_PORT,
+  wolMinGapMs = WOL_MIN_GAP_MS, wolSend = sendPacket } = {}) {
   const target = haTarget(haUrl);
   const ai = aiTarget(ollamaUrl);
   const stt = sttTarget(whisperUrl);
+  const wol = wolTarget({ mac: wolMac, broadcast: wolBroadcast, port: wolPort });
+  const wolState = { last: 0, minGapMs: wolMinGapMs };
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://x");
@@ -198,6 +258,7 @@ export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, ollamaUrl = 
       if (url.pathname.startsWith("/ha/")) return await relay(req, res, url, target, fetchImpl);
       if (url.pathname.startsWith("/ai/")) return await aiRelay(req, res, url, ai, fetchImpl, { status: aiStatusTimeoutMs, answer: aiAnswerTimeoutMs });
       if (url.pathname.startsWith("/stt/")) return await sttRelay(req, res, url, stt, fetchImpl, { status: whisperStatusTimeoutMs, transcribe: whisperTranscribeTimeoutMs });
+      if (url.pathname.startsWith("/wol/")) return await wolRoute(req, res, url, wol, wolState, wolSend);
       let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
       let file = join(ROOT, path);
       if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
@@ -212,5 +273,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const t = haTarget(process.env.MIKU_HA_URL);
   const a = aiTarget(process.env.MIKU_OLLAMA_URL);
   const s = sttTarget(process.env.MIKU_WHISPER_URL);
-  createMikuServer().listen(PORT, HOST, () => console.log(`Miku Home on http://${HOST}:${PORT}${t ? " (Home Assistant relay on)" : ""}${a ? " (local AI relay on)" : ""}${s ? " (speech relay on)" : ""}`));
+  const w = wolTarget({ mac: process.env.MIKU_WOL_MAC, broadcast: process.env.MIKU_WOL_BROADCAST, port: process.env.MIKU_WOL_PORT });
+  createMikuServer().listen(PORT, HOST, () => console.log(`Miku Home on http://${HOST}:${PORT}${t ? " (Home Assistant relay on)" : ""}${a ? " (local AI relay on)" : ""}${s ? " (speech relay on)" : ""}${w ? " (wake-on-LAN on)" : ""}`));
 }

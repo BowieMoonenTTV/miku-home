@@ -6,7 +6,9 @@ export function createMockOllama({ models = ["llama3.2:3b", "qwen2.5:1.5b"] } = 
   const requests = [];
   let mode = "ok"; // ok | slow
   let delayMs = 2500;
+  let asleep = false; // asleep: the connection is dropped, like a CyberPower PC that is off
   const server = createServer((req, res) => {
+    if (asleep) { req.socket.destroy(); return; }
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", async () => {
@@ -30,6 +32,7 @@ export function createMockOllama({ models = ["llama3.2:3b", "qwen2.5:1.5b"] } = 
   return {
     server, requests,
     setMode(m, ms = 2500) { mode = m; delayMs = ms; },
+    setAsleep(v) { asleep = Boolean(v); },
     async start() { await new Promise((r) => server.listen(0, "127.0.0.1", r)); return "http://127.0.0.1:" + server.address().port; },
     stop() { server.closeAllConnections?.(); server.close(); },
   };

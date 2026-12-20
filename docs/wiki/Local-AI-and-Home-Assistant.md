@@ -57,6 +57,20 @@ What Miku tells you, captioned and announced once to the screen reader and brail
 
 If the CyberPower PC is asleep, slow, or not set up, Miku says so and answers on this device instead. If Home Assistant is on, Home Assistant answers first. Typing always works.
 
+### Wake the CyberPower PC (optional)
+
+Start the server with the CyberPower PC's MAC address as well. The address is read only by the server and is never stored in the app:
+
+```bash
+MIKU_OLLAMA_URL=http://cyberpower.local:11434 MIKU_WOL_MAC=aa:bb:cc:dd:ee:ff PORT=8080 node server/server.js
+```
+
+Optional: `MIKU_WOL_BROADCAST` (default `255.255.255.255`) and `MIKU_WOL_PORT` (default 9). Wake-on-LAN must also be switched on in the CyberPower PC's BIOS and network adapter settings; Ethernet is much more reliable than Wi-Fi.
+
+In Settings, tick "Allow waking the CyberPower PC with Wake-on-LAN (optional, off by default)". Then press "Wake the CyberPower PC", or type "wake the cyberpower pc". While the opt-in is off, both send nothing and Miku says "Wake-on-LAN is off." Miku checks whether it is already awake, sends one wake signal, then checks for up to 90 seconds. Each state is captioned and announced once: sent, still waiting, awake, already awake, too soon (one signal every 10 seconds at most), not set up, or gave up. The button is never disabled, and typing always works. If the CyberPower PC doesn't wake, Miku keeps answering on this device.
+
+Still to come in v0.3: wake from Home Assistant, and setup on the real CyberPower PC. Wake-on-LAN has been tested only against a mock listener, not a real CyberPower PC.
+
 More detail: [docs/addons/llm.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/addons/llm.md).
 
 ## Local speech recognition on the CyberPower PC (v0.3, optional, off by default)
@@ -80,7 +94,7 @@ What Miku tells you, captioned and announced once:
 - Listening and transcribing, while a recording is sent.
 - Asleep or off, too slow, or not set up: Miku says so and falls back to on-device speech recognition or typing.
 
-Still to come in v0.3: wake-on-LAN and setup on the real CyberPower PC.
+Still to come in v0.3: setup on the real CyberPower PC.
 
 More detail: [docs/addons/speech-servers.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/addons/speech-servers.md).
 

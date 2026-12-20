@@ -80,6 +80,12 @@ async function handle(text) {
   text = String(text || "").trim();
   if (!text) return;
   addCaption(config.userName, text);
+  // Typed or spoken "wake the cyberpower pc": same Wake-on-LAN opt-in as the button.
+  if (ai && ai.isWakeCommand && ai.isWakeCommand(text)) {
+    await ai.wake();
+    avatarState("idle");
+    return;
+  }
   avatarState("thinking");
   if (ha && ha.active()) {
     // Home Assistant is on: its Assist pipeline answers. Errors are captioned, announced and
