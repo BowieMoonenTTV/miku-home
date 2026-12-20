@@ -93,6 +93,8 @@ export function setupAi({ prefs, savePrefs, config, notify, record, onChange = (
         notify("Local AI", wakeStateText("already-awake"));
         return true;
       } catch (e) { canCheck = e.kind !== "no-relay"; /* asleep, off or not set up: send the wake signal */ }
+      // Consent may have been withdrawn while the status check was pending.
+      if (!wolOn()) { setState("off", "Local AI: Wake-on-LAN is off."); return false; }
       try { await client().wake(); } catch (e) {
         const kind = e.kind || "wake-failed";
         record("ai", "wake: " + kind);
@@ -112,6 +114,7 @@ export function setupAi({ prefs, savePrefs, config, notify, record, onChange = (
       let longNotice = false;
       while (Date.now() - started < wakeWindowMs) {
         await pause(wakePollMs);
+        if (!wolOn()) { setState("off", "Local AI: Wake-on-LAN is off."); return false; }
         try {
           await client().status();
           setState("awake", "Local AI: the CyberPower PC is awake.");

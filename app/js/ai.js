@@ -57,15 +57,19 @@ export function buildPrompt(text, { assistant = "Miku", name = "Bowie" } = {}) {
   return `You are ${assistant}, a kind, brief home assistant for ${name}, who is blind. Answer in one or two short sentences.\n\nUser: ${text}`;
 }
 
-export function createAiClient({ base, wolBase, fetch: doFetch = globalThis.fetch.bind(globalThis), statusTimeoutMs = 6000, answerTimeoutMs = 65000 } = {}) {
+export function createAiClient({ base, wolBase, fetch: doFetch = globalThis.fetch.bind(globalThis), statusTimeoutMs = 6000, answerTimeoutMs = 65000, wakeTimeoutMs = 10000 } = {}) {
   // Asks the Miku Home server to send ONE wake-on-LAN packet. The browser never sends an address:
   // the server only wakes the one machine it was started with. Throws AiError kind
   // "no-wol", "too-soon" or "wake-failed".
   async function wake() {
     let res;
+    // Bounded wait: if the server never answers, fail after wakeTimeoutMs so the user can retry.
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), wakeTimeoutMs) : null;
     try {
-      res = await doFetch(new URL("wake", wolBase || new URL("../wol/", base)).href, { method: "POST", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
-    } catch { throw new AiError("wake-failed", "unreachable"); }
+      res = await doFetch(new URL("wake", wolBase || new URL("../wol/", base)).href, { method: "POST", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", ...(ctl ? { signal: ctl.signal } : {}) });
+    } catch { throw new AiError("wake-failed", "unreachable or timed out"); }
+    finally { if (timer) clearTimeout(timer); }
     const proxy = res.headers?.get?.("x-miku-wol-proxy") || "";
     if (proxy === "not-configured" || res.status === 503 || res.status === 404 || res.status === 405) throw new AiError("no-wol", "wake not configured", res.status);
     if (res.status === 429) throw new AiError("too-soon", "too soon", 429);
