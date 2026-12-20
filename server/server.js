@@ -18,6 +18,16 @@
 // (no cookies, no Authorization), streaming is always turned off, and nothing is stored or
 // logged. If the CyberPower PC is asleep or off, the relay answers 503 {"error":"sleeping"}
 // so the app can fall back to its on-device reply. Same network and tailnet rules as above.
+//
+// Optional faster-whisper speech relay on the CyberPower PC (off unless MIKU_WHISPER_URL is set):
+//   MIKU_WHISPER_URL=http://cyberpower.local:8000 PORT=8080 node server/server.js
+// The app reaches faster-whisper through same-origin stt/... requests, so the CSP
+// (connect-src 'self') never changes. Only GET health, GET v1/models and POST
+// v1/audio/transcriptions are forwarded, to that ONE address (OpenAI-API servers such as
+// faster-whisper-server or speaches). No cookies or Authorization headers are passed on,
+// audio and transcripts are never stored or logged, and the body is size-limited. If the
+// CyberPower PC is asleep or off, the relay answers 503 {"error":"sleeping"} with
+// X-Miku-STT-Proxy: 1 so the app can fall back to on-device speech or typing.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -133,16 +143,61 @@ async function aiRelay(req, res, url, target, fetchImpl, timeouts) {
   res.end(buf);
 }
 
-export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, ollamaUrl = process.env.MIKU_OLLAMA_URL, fetch: fetchImpl = globalThis.fetch,
-  aiStatusTimeoutMs = AI_STATUS_TIMEOUT, aiAnswerTimeoutMs = AI_ANSWER_TIMEOUT } = {}) {
+// [method, path regex] pairs the faster-whisper relay will forward. Everything else gets 404.
+export const STT_ALLOW = [
+  ["GET", /^health$/],
+  ["GET", /^v1\/models$/],
+  ["POST", /^v1\/audio\/transcriptions$/],
+];
+export const STT_MAX_BODY = 12 * 1024 * 1024;
+export const STT_STATUS_TIMEOUT = 4000;
+export const STT_TRANSCRIBE_TIMEOUT = 30000;
+
+export const sttTarget = haTarget;
+
+async function sttRelay(req, res, url, target, fetchImpl, timeouts) {
+  const json = (status, obj, extra = {}) => { res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...SECURITY, ...extra }); res.end(JSON.stringify(obj)); };
+  // Not configured: a clean error, not a "sleeping" relay answer.
+  if (!target) return json(503, { error: "not-configured" }, { "X-Miku-STT-Proxy": "not-configured" });
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) return json(403, { error: "cross-origin" });
+  const path = url.pathname.slice(5); // strip "/stt/"
+  if (!STT_ALLOW.some(([m, re]) => m === req.method && re.test(path)) || url.search) return json(404, { error: "not-allowed" });
+  let body;
+  const headers = {};
+  if (req.method === "POST") {
+    const ct = String(req.headers["content-type"] || "");
+    if (!/^multipart\/form-data\b/i.test(ct)) return json(400, { error: "bad-audio" });
+    try { body = await readLimited(req, STT_MAX_BODY); } catch { return json(413, { error: "too-large" }); }
+    headers["Content-Type"] = ct;
+  }
+  const isStatus = path === "health" || path === "v1/models";
+  let up;
+  try {
+    up = await fetchImpl(new URL(path, target), { method: req.method, headers, body,
+      redirect: "manual", signal: AbortSignal.timeout(isStatus ? timeouts.status : timeouts.transcribe) });
+  } catch (e) {
+    if (e && (e.name === "TimeoutError" || e.name === "AbortError")) return json(504, { error: "timeout" }, { "X-Miku-STT-Proxy": "timeout" });
+    return json(503, { error: "sleeping" }, { "X-Miku-STT-Proxy": "1" });
+  }
+  const buf = Buffer.from(await up.arrayBuffer());
+  res.writeHead(up.status, { "Content-Type": up.headers.get("content-type") || "application/json", "Cache-Control": "no-store", ...SECURITY, "X-Miku-STT-Proxy": "1" });
+  res.end(buf);
+}
+
+export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, ollamaUrl = process.env.MIKU_OLLAMA_URL, whisperUrl = process.env.MIKU_WHISPER_URL, fetch: fetchImpl = globalThis.fetch,
+  aiStatusTimeoutMs = AI_STATUS_TIMEOUT, aiAnswerTimeoutMs = AI_ANSWER_TIMEOUT,
+  whisperStatusTimeoutMs = STT_STATUS_TIMEOUT, whisperTranscribeTimeoutMs = STT_TRANSCRIBE_TIMEOUT } = {}) {
   const target = haTarget(haUrl);
   const ai = aiTarget(ollamaUrl);
+  const stt = sttTarget(whisperUrl);
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://x");
       if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "application/json" }); return res.end('{"ok":true}'); }
       if (url.pathname.startsWith("/ha/")) return await relay(req, res, url, target, fetchImpl);
       if (url.pathname.startsWith("/ai/")) return await aiRelay(req, res, url, ai, fetchImpl, { status: aiStatusTimeoutMs, answer: aiAnswerTimeoutMs });
+      if (url.pathname.startsWith("/stt/")) return await sttRelay(req, res, url, stt, fetchImpl, { status: whisperStatusTimeoutMs, transcribe: whisperTranscribeTimeoutMs });
       let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
       let file = join(ROOT, path);
       if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
@@ -156,5 +211,6 @@ export function createMikuServer({ haUrl = process.env.MIKU_HA_URL, ollamaUrl = 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const t = haTarget(process.env.MIKU_HA_URL);
   const a = aiTarget(process.env.MIKU_OLLAMA_URL);
-  createMikuServer().listen(PORT, HOST, () => console.log(`Miku Home on http://${HOST}:${PORT}${t ? " (Home Assistant relay on)" : ""}${a ? " (local AI relay on)" : ""}`));
+  const s = sttTarget(process.env.MIKU_WHISPER_URL);
+  createMikuServer().listen(PORT, HOST, () => console.log(`Miku Home on http://${HOST}:${PORT}${t ? " (Home Assistant relay on)" : ""}${a ? " (local AI relay on)" : ""}${s ? " (speech relay on)" : ""}`));
 }

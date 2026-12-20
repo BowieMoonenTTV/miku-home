@@ -51,6 +51,18 @@
       <p id="stt-status" class="status" role="status" aria-live="polite"></p>
       <p id="speak-help" class="help">Press once to start listening. Miku stops automatically after a short silence pause, or press again to stop early. Shortcut: Alt+Shift+S. If voice input is not available, type below.</p>
 
+      <section id="speech-confirm" class="speech-confirm" hidden aria-labelledby="speech-confirm-heading">
+        <h3 id="speech-confirm-heading">Confirm what Miku heard</h3>
+        <p id="speech-confirm-help" class="help">Miku will wait. There is no time limit. Choose Send, Edit, Try again, or Cancel.</p>
+        <p class="speech-confirm-heard"><span class="who">Miku heard: </span><span id="speech-confirm-text"></span></p>
+        <div class="row speech-confirm-buttons">
+          <button id="speech-confirm-send" type="button">Send</button>
+          <button id="speech-confirm-edit" type="button">Edit</button>
+          <button id="speech-confirm-retry" type="button">Try again</button>
+          <button id="speech-confirm-cancel" type="button">Cancel</button>
+        </div>
+      </section>
+
       <div class="typed">
         <label for="text-input">Type a message to Miku</label>
         <div class="typed-row">
@@ -124,6 +136,8 @@
         </select>
         <p id="silence-help" class="help">Stops listening automatically after a pause so you do not have to find the Stop button. Choose a longer pause if you need more time between words.</p>
       </div>
+      <label class="check"><input id="confirm-speech" type="checkbox" aria-describedby="confirm-speech-help"> Confirm what Miku heard before sending</label>
+      <p id="confirm-speech-help" class="help">Off by default. After you speak, Miku shows what she heard and waits. You can Send, Edit, Try again, or Cancel. There is no time limit. Typing is sent as usual.</p>
       <div class="field">
         <label for="rate-input">Speaking speed</label>
         <input id="rate-input" type="range" min="0.5" max="1.6" step="0.1" value="1" aria-describedby="rate-value">
@@ -269,6 +283,28 @@
         </div>
         <p id="ai-status">Local AI: off.</p>
       </details>
+      <details id="whisper-settings">
+        <summary>Local speech recognition on the CyberPower PC (faster-whisper, optional, off by default)</summary>
+        <p class="help">Lets Miku send a recording of what you say to faster-whisper on your CyberPower PC. Nothing is sent there until you turn it on here. It works only through the Miku Home server on your home network or Tailscale; the public test site cannot reach it. If the CyberPower PC is asleep or off, Miku tells you and listens on this device instead. Typing always works. Audio and transcripts are not stored.</p>
+        <label class="check"><input id="whisper-enabled" type="checkbox"> Use faster-whisper on my CyberPower PC</label>
+        <div class="field">
+          <label for="whisper-model">Speech model name (optional)</label>
+          <input id="whisper-model" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="whisper-model-help whisper-model-error">
+          <p id="whisper-model-help" class="help">Usually Systran/faster-whisper-small. Leave empty to use the server default. It must already be installed on the CyberPower PC.</p>
+          <p id="whisper-model-error" class="error"></p>
+        </div>
+        <div class="field">
+          <label for="whisper-language">Speech language (optional)</label>
+          <input id="whisper-language" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="whisper-language-help whisper-language-error">
+          <p id="whisper-language-help" class="help">A short code such as en or en-US. Leave empty to let the server detect the language.</p>
+          <p id="whisper-language-error" class="error"></p>
+        </div>
+        <div class="row">
+          <button id="whisper-save" type="button">Save local speech settings</button>
+          <button id="whisper-check" type="button">Check the CyberPower PC</button>
+        </div>
+        <p id="whisper-status">Local speech: off.</p>
+      </details>
       <details id="crash-view">
         <summary>Error log (stays on this device)</summary>
         <p>Errors are recorded only on this device and never sent. To report a problem, copy or save this log and attach it to a GitHub issue yourself. It never contains audio, what you said, or what you typed.</p>
@@ -283,7 +319,7 @@
       <details>
         <summary>About, privacy and accessibility check</summary>
         <p>Free and open source under the MIT licence. Every feature, including all accessibility features, is free with no restrictions.</p>
-        <p>Privacy: no accounts, no tracking, no ads. Speech recognition and Miku's voice run on this device. Nothing you say or type leaves this device, except to your own Home Assistant or Ollama server if you set one up. <a href="privacy.html">Read the privacy notice</a>.</p>
+        <p>Privacy: no accounts, no tracking, no ads. Speech recognition and Miku's voice run on this device unless you turn on faster-whisper on your CyberPower PC. Nothing you say or type leaves this device, except to your own Home Assistant, Ollama or faster-whisper server if you set one up. <a href="privacy.html">Read the privacy notice</a>.</p>
         <p><a href="https://github.com/BowieMoonenTTV/miku-home/blob/main/SUPPORT.md" target="_blank" rel="noopener noreferrer">Support the project (opens in your browser)</a>. Optional and never required.</p>
         <button id="axe-btn" type="button">Run accessibility check on this page</button>
         <p id="axe-result" role="status"></p>

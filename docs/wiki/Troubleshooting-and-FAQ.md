@@ -79,7 +79,7 @@ On 18 December 2026, both GitHub Pages and the Vercel staging mirror served serv
 
 ## Home Assistant or the local AI does not connect
 
-Both are off by default and need your own Miku Home server on your home network or Tailscale. The public website, the staging mirror, the Android app, and the Flatpak cannot reach them. If the local AI status says the CyberPower PC is asleep or not set up, Miku answers on this device instead. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
+These are off by default and need your own Miku Home server on your home network or Tailscale. The public website, the staging mirror, the Android app, and the Flatpak cannot reach them. If the local AI status says the CyberPower PC is asleep or not set up, Miku answers on this device instead. If faster-whisper is on and the CyberPower PC is asleep or not set up, Miku says so and listens on this device or asks you to type. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
 
 ## The app asks "Do you use a screen reader?" every time
 

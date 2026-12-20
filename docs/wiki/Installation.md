@@ -33,4 +33,4 @@ In Desktop Mode, open the web app in a browser and install it, or add the browse
 
 ## Self-host
 
-`npm ci && npm start`, or copy `app/` to any static web server with HTTPS. To use Home Assistant or the local AI, start the server with `MIKU_HA_URL` or `MIKU_OLLAMA_URL`. See [[Building-from-Source|Building from source]].
+`npm ci && npm start`, or copy `app/` to any static web server with HTTPS. To use Home Assistant, the local AI or faster-whisper, start the server with `MIKU_HA_URL`, `MIKU_OLLAMA_URL` or `MIKU_WHISPER_URL`. See [[Building-from-Source|Building from source]].

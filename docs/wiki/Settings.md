@@ -90,9 +90,21 @@ It works only through the Miku Home server on your home network or Tailscale, st
 
 The older direct setting, `ollamaUrl` in `app/js/config.js`, is empty in the published file and only works in a build whose security policy allows that address.
 
+## Confirm what Miku heard before sending
+
+The checkbox "Confirm what Miku heard before sending" is off by default. When it is on, after speech recognition Miku shows what she heard and waits. The buttons are Send, Edit, Try again and Cancel. Edit puts the words in the message box and focuses it. There is no time limit. Typing is sent as usual.
+
+## Local speech recognition on the CyberPower PC
+
+A disclosure labelled "Local speech recognition on the CyberPower PC (faster-whisper, optional, off by default)". Tick "Use faster-whisper on my CyberPower PC" to turn it on. Optional fields are "Speech model name" and "Speech language". The buttons are "Save local speech settings" and "Check the CyberPower PC". A status line starts as "Local speech: off."
+
+It works only through the Miku Home server on your home network or Tailscale, started with `MIKU_WHISPER_URL`. If the CyberPower PC is asleep, slow, or not set up, Miku says so and falls back to on-device speech recognition or typing. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
+
+This setting passed automated tests against a mock faster-whisper server only. Real CyberPower PC, Orca, braille and Bowie speech accuracy testing is Not yet verified.
+
 ## Piper and Whisper
 
-Piper is used through Home Assistant, as described above. There is no Whisper control in the app yet. faster-whisper speech recognition on the CyberPower PC is planned for v0.3 and is not built yet.
+Piper is used through Home Assistant, as described above. Direct faster-whisper on the CyberPower PC is the optional setting above, off by default.
 
 ## Error log
 
