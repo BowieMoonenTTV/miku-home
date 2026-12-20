@@ -434,3 +434,102 @@ test("silence monitor: fires after silenceMs of quiet once speech is heard, and 
 test("versionCode: 0.2.1-alpha maps to 20110", () => {
   assert.equal(versionCode("0.2.1-alpha"), 20110);
 });
+
+// ---- Wake-on-LAN for the CyberPower PC (server/server.js and app/js/ai.js) against a mock UDP listener ----
+import { wolPacket, wolTarget } from "../server/server.js";
+import { createMockWol, isMagicPacket } from "./mock-wol.mjs";
+import { wakeStateText } from "../app/js/ai.js";
+
+const MAC = "aa:bb:cc:dd:ee:ff";
+async function withWol(opts, fn) {
+  const wol = createMockWol(); const port = await wol.start();
+  const srv = createMikuServer({ haUrl: "", ollamaUrl: "", wolMac: MAC, wolBroadcast: "127.0.0.1", wolPort: String(port), ...opts });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try { return await fn("http://127.0.0.1:" + srv.address().port, wol); } finally { srv.closeAllConnections?.(); srv.close(); wol.stop(); }
+}
+const settle = () => new Promise((r) => setTimeout(r, 80));
+
+test("wol: magic packet is 6 x 0xFF then the MAC 16 times, for colon and hyphen forms", () => {
+  const p = wolPacket(MAC);
+  assert.equal(p.length, 102); assert.ok(isMagicPacket(p, MAC));
+  assert.ok(wolPacket("AA-BB-CC-DD-EE-FF").equals(p));
+});
+test("wol: bad MAC addresses, broadcast addresses and ports turn wake off", () => {
+  for (const bad of [undefined, null, "", "aa:bb:cc:dd:ee", "aa:bb:cc:dd:ee:ff:00", "gg:bb:cc:dd:ee:ff", "aabbccddeeff", "aa:bb-cc:dd:ee:ff"]) assert.equal(wolPacket(bad), null, String(bad));
+  assert.equal(wolTarget({ mac: "nope" }), null);
+  assert.equal(wolTarget({ mac: MAC, broadcast: "not an ip" }), null);
+  assert.equal(wolTarget({ mac: MAC, broadcast: "256.1.1.1" }), null);
+  assert.equal(wolTarget({ mac: MAC, port: "0" }), null);
+  assert.equal(wolTarget({ mac: MAC, port: "70000" }), null);
+  const ok = wolTarget({ mac: MAC });
+  assert.equal(ok.addr, "255.255.255.255"); assert.equal(ok.port, 9);
+  assert.equal(wolTarget({ mac: MAC, broadcast: "203.0.113.255", port: "7" }).port, 7);
+});
+test("wol route: off unless MIKU_WOL_MAC is set, and says so", async () => {
+  await withWol({ wolMac: "" }, async (base, wol) => {
+    const r = await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: base } });
+    assert.equal(r.status, 503); assert.equal(r.headers.get("x-miku-wol-proxy"), "not-configured");
+    assert.deepEqual(await r.json(), { error: "not-configured" });
+    await settle(); assert.equal(wol.packets.length, 0);
+  });
+});
+test("wol route: sends exactly one magic packet to the configured MAC, then limits repeats", async () => {
+  await withWol({}, async (base, wol) => {
+    // A browser cannot choose the MAC address: a body with another one is ignored.
+    const r = await fetch(base + "/wol/wake", { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify({ mac: "11:22:33:44:55:66" }) });
+    assert.equal(r.status, 200); assert.deepEqual(await r.json(), { sent: true });
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    await settle();
+    assert.equal(wol.packets.length, 1); assert.ok(isMagicPacket(wol.packets[0], MAC));
+    const again = await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: base } });
+    assert.equal(again.status, 429); assert.deepEqual(await again.json(), { error: "too-soon" });
+    await settle(); assert.equal(wol.packets.length, 1);
+  });
+});
+test("wol route: allows another packet after the minimum gap", async () => {
+  await withWol({ wolMinGapMs: 50 }, async (base, wol) => {
+    assert.equal((await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: base } })).status, 200);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal((await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: base } })).status, 200);
+    await settle(); assert.equal(wol.packets.length, 2);
+  });
+});
+test("wol route: refuses other websites, requests without an Origin, other methods and other paths", async () => {
+  await withWol({}, async (base, wol) => {
+    assert.equal((await fetch(base + "/wol/wake", { method: "POST" })).status, 403, "no Origin header: refused");
+    assert.equal((await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: "null" } })).status, 403, "Origin null: refused");
+    const cross = await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: "https://evil.example" } });
+    assert.equal(cross.status, 403);
+    assert.equal((await fetch(base + "/wol/wake")).status, 403, "GET without Origin: refused");
+    assert.equal((await fetch(base + "/wol/wake", { headers: { Origin: base } })).status, 404);
+    assert.equal((await fetch(base + "/wol/other", { method: "POST", headers: { Origin: base } })).status, 404);
+    assert.equal((await fetch(base + "/wol/wake?mac=11:22:33:44:55:66", { method: "POST", headers: { Origin: base } })).status, 404);
+    await settle(); assert.equal(wol.packets.length, 0);
+  });
+});
+test("wol route: a send failure answers 502 and does not start the 10 second limit", async () => {
+  let n = 0;
+  await withWol({ wolSend: async () => { n++; if (n === 1) throw new Error("no network"); } }, async (base) => {
+    const first = await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: base } });
+    assert.equal(first.status, 502); assert.deepEqual(await first.json(), { error: "send-failed" });
+    assert.equal((await fetch(base + "/wol/wake", { method: "POST", headers: { Origin: base } })).status, 200);
+  });
+});
+test("wol client: maps answers to plain kinds and never sends an address", async () => {
+  const seen = [];
+  const mk = (res) => createAiClient({ base: "http://x/ai/", fetch: async (url, init) => { seen.push({ url, init }); return typeof res === "function" ? res() : res; } });
+  assert.equal(await mk(new Response('{"sent":true}', { status: 200 })).wake(), true);
+  assert.equal(seen[0].url, "http://x/wol/wake"); assert.equal(seen[0].init.method, "POST"); assert.equal(seen[0].init.body, undefined); assert.equal(seen[0].init.credentials, "omit");
+  await assert.rejects(mk(new Response("{}", { status: 503, headers: { "X-Miku-WOL-Proxy": "not-configured" } })).wake(), (e) => e.kind === "no-wol");
+  await assert.rejects(mk(new Response("<html></html>", { status: 404 })).wake(), (e) => e.kind === "no-wol");
+  await assert.rejects(mk(new Response("{}", { status: 405 })).wake(), (e) => e.kind === "no-wol");
+  await assert.rejects(mk(new Response("{}", { status: 429 })).wake(), (e) => e.kind === "too-soon");
+  await assert.rejects(mk(new Response("{}", { status: 502 })).wake(), (e) => e.kind === "wake-failed");
+  await assert.rejects(mk(() => { throw new TypeError("fetch failed"); }).wake(), (e) => e.kind === "wake-failed");
+});
+test("wol text: every state has a plain sentence, and none claims hardware was tested", () => {
+  for (const k of ["checking", "sent", "sent-unchecked", "waiting-long", "already-awake", "already-waiting", "no-wol", "too-soon", "gave-up", "wake-failed"]) {
+    const t = wakeStateText(k); assert.ok(t.length > 10 && /[.…]$/.test(t), k);
+  }
+  assert.match(wakeStateText("gave-up"), /BIOS/); assert.match(wakeStateText("sent"), /90 seconds/);
+});

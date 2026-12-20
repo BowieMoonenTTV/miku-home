@@ -38,11 +38,40 @@ export function aiStateText(kind, { fallback = false } = {}) {
   return "Something went wrong talking to the local AI on the CyberPower PC." + tail;
 }
 
+// Plain sentences for the wake button. Each is captioned and announced once.
+export const WAKE_WINDOW_SECONDS = 90;
+export function wakeStateText(kind) {
+  if (kind === "checking") return "Checking whether the CyberPower PC is already awake…";
+  if (kind === "sent") return "Wake signal sent. Miku will check for up to " + WAKE_WINDOW_SECONDS + " seconds. You can keep typing or speaking.";
+  if (kind === "sent-unchecked") return "Wake signal sent. This server isn't set up to check the local AI, so Miku can't tell when the CyberPower PC is awake.";
+  if (kind === "waiting-long") return "Still waiting for the CyberPower PC to wake up…";
+  if (kind === "already-awake") return "The CyberPower PC is already awake.";
+  if (kind === "already-waiting") return "Already waiting for the CyberPower PC to wake up.";
+  if (kind === "no-wol") return "This copy of Miku Home isn't set up to wake the CyberPower PC. That needs the Miku Home server on your home network or Tailscale, started with the CyberPower PC's wake address.";
+  if (kind === "too-soon") return "A wake signal was just sent. Wait ten seconds, then press Wake the CyberPower PC again.";
+  if (kind === "gave-up") return "The CyberPower PC didn't wake within " + WAKE_WINDOW_SECONDS + " seconds. Miku keeps answering on this device. You can try again, and check that wake-on-LAN is switched on in the CyberPower PC's BIOS and network adapter settings.";
+  return "Miku couldn't send the wake signal to the CyberPower PC. Miku keeps answering on this device.";
+}
+
 export function buildPrompt(text, { assistant = "Miku", name = "Bowie" } = {}) {
   return `You are ${assistant}, a kind, brief home assistant for ${name}, who is blind. Answer in one or two short sentences.\n\nUser: ${text}`;
 }
 
-export function createAiClient({ base, fetch: doFetch = globalThis.fetch.bind(globalThis), statusTimeoutMs = 6000, answerTimeoutMs = 65000 } = {}) {
+export function createAiClient({ base, wolBase, fetch: doFetch = globalThis.fetch.bind(globalThis), statusTimeoutMs = 6000, answerTimeoutMs = 65000 } = {}) {
+  // Asks the Miku Home server to send ONE wake-on-LAN packet. The browser never sends an address:
+  // the server only wakes the one machine it was started with. Throws AiError kind
+  // "no-wol", "too-soon" or "wake-failed".
+  async function wake() {
+    let res;
+    try {
+      res = await doFetch(new URL("wake", wolBase || new URL("../wol/", base)).href, { method: "POST", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
+    } catch { throw new AiError("wake-failed", "unreachable"); }
+    const proxy = res.headers?.get?.("x-miku-wol-proxy") || "";
+    if (proxy === "not-configured" || res.status === 503 || res.status === 404 || res.status === 405) throw new AiError("no-wol", "wake not configured", res.status);
+    if (res.status === 429) throw new AiError("too-soon", "too soon", 429);
+    if (!res.ok) throw new AiError("wake-failed", "HTTP " + res.status, res.status);
+    return true;
+  }
   async function call(method, path, body, timeoutMs) {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
@@ -66,6 +95,7 @@ export function createAiClient({ base, fetch: doFetch = globalThis.fetch.bind(gl
     try { return await res.json(); } catch { throw new AiError("no-relay", "not JSON", res.status); }
   }
   return {
+    wake,
     // Is the CyberPower PC awake? Returns the list of model names it has.
     async status() {
       const j = await call("GET", "api/tags", undefined, statusTimeoutMs);

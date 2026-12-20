@@ -252,7 +252,7 @@ async function speakOnce(page) {
 // 10. Service worker never caches relay answers.
 {
   const sw = await (await fetch(base + "sw.js")).text();
-  check("speech: service worker skips stt/ and precaches the new modules", /\/stt\//.test(sw) && /js\/whisper\.js/.test(sw) && /js\/whisper-ui\.js/.test(sw) && /js\/speech-confirm\.js/.test(sw) && /miku-v0\.2\.1-4/.test(sw));
+  check("speech: service worker skips stt/ and precaches the new modules", /\/stt\//.test(sw) && /js\/whisper\.js/.test(sw) && /js\/whisper-ui\.js/.test(sw) && /js\/speech-confirm\.js/.test(sw) && /miku-v0\.2\.1-5/.test(sw));
 }
 
 // 11. Direct relay checks: allowlist, same-origin, sleeping.

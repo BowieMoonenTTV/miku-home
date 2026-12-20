@@ -58,8 +58,8 @@ async function say(page, text) { await page.fill("#text-input", text); await pag
   // Keyboard: Tab from the summary reaches the checkbox, then the model field and buttons.
   await page.evaluate(() => document.querySelector("#ai-settings summary").focus());
   const order = [];
-  for (let i = 0; i < 4; i++) { await page.keyboard.press("Tab"); order.push(await page.evaluate(() => document.activeElement.id)); }
-  check("AI: settings reachable by keyboard in order", JSON.stringify(order) === JSON.stringify(["ai-enabled", "ai-model", "ai-save", "ai-check"]), order.join(", "));
+  for (let i = 0; i < 5; i++) { await page.keyboard.press("Tab"); order.push(await page.evaluate(() => document.activeElement.id)); }
+  check("AI: settings reachable by keyboard in order", JSON.stringify(order) === JSON.stringify(["ai-enabled", "wol-enabled", "ai-model", "ai-save", "ai-check"]), order.join(", "));
   await say(page, "say hi");
   await waitCaption(page, /Hi Bowie, it's Miku/);
   check("AI: while off, nothing is sent to the local AI relay", ollama.requests.length === 0, ollama.requests.length + " requests");
