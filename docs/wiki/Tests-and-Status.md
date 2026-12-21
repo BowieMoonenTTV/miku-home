@@ -1,11 +1,11 @@
 ---
 title: Tests and status
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 ---
 
 # Tests and status
 
-This page records what the tests, the releases, and a check of the public sites showed on 18 December 2026. An automated pass is not a pass on a real screen reader, a real phone, or a real home server.
+This page records what the tests, the releases, and a check of the public sites showed on 20 December 2026. An automated pass is not a pass on a real screen reader, a real phone, or a real home server.
 
 ## How to run the tests
 
@@ -29,7 +29,9 @@ CI runs the accessibility and privacy tests on every push and pull request.
 
 ## Latest results
 
-On 18 December 2026, the Accessibility and privacy tests, Docs, and Deploy staging workflows on main commit `4c01249` (the merge of pull request 29) finished with success. The same workflows also succeeded on the merges of pull request 27 (v0.2.1-alpha) and pull request 28.
+On 20 December 2026, the Accessibility and privacy tests, Docs, Deploy staging to GitHub Pages, and Sync wiki workflows on main commit `68b2e59` (the merge of pull request 32) and commit `64cb735` (the merge of pull request 31) finished with success. Earlier runs also succeeded on the merges of pull request 27 (v0.2.1-alpha), pull request 28, pull request 29, and pull request 30.
+
+The pull request 32 description reported (mocks only): html-validate clean, markdownlint clean, 76 unit tests, 105 main end-to-end checks, 34 Home Assistant checks, 35 local AI checks, 57 accessibility checks, 46 speech checks, 43 wake end-to-end checks, and pa11y with 0 WCAG2AA errors on 7 pages.
 
 The pull request 27 description reported: html-validate 0 errors, 48 of 48 unit tests, 105 of 105 end-to-end checks (axe 0 violations, 0 external requests), 34 of 34 Home Assistant checks, 35 of 35 local AI checks, and pa11y with 0 WCAG2AA errors on 5 views.
 
@@ -49,7 +51,7 @@ None of these has been done yet:
 - VoiceOver on an iPhone.
 - Windows, macOS, AppImage, and Flatpak on real machines.
 - A real Home Assistant, with its Piper voice, and a real Cast or Google Home speaker.
-- The local AI on the real CyberPower PC, and speech recognition accuracy with Bowie's own speech.
+- The local AI (Ollama), faster-whisper speech recognition, and Wake-on-LAN on the real CyberPower PC, and speech recognition accuracy with Bowie's own speech.
 - The first-run question in a fresh browser profile with a real screen reader.
 
 ## Releases
@@ -75,18 +77,22 @@ These were merged after v0.2.0-alpha and are included in v0.2.1-alpha:
 - Pull request 28, 18 December 2026, merged at `44a16f3`: opt-in Morse code vibration replies, haptic status alerts, the visual "New reply" alert, and the ALS & Switch Access Helper. The Android build adds the normal VIBRATE permission; INTERNET stays removed. See [[Settings|Settings]] and [[Accessibility|Accessibility]].
 - Pull request 29, 18 December 2026: adds two sections to [ROADMAP.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/ROADMAP.md). "Shipped and verified today" records pull request 28. "5-to-10-year long-term vision (planned, not built yet)" lists permanent core guarantees (MIT, free, local-only, zero cloud, zero telemetry, remote access only through Tailscale), store and device parity after real-device accessibility gates, deeper local-only assistive technology, future on-device ASL and camera research, and a paid disabled-led testing and contributor program. Nothing in the vision section is built yet.
 
-Pull request 28 is on the website and the staging mirror. It is not in a released download yet. No new Android APK includes it; the newest release is still v0.2.1-alpha.
+- Pull request 30, 19 December 2026, merged at `f92b0f5`: synced `docs/wiki/` with the live GitHub Wiki.
+- Pull request 31, 20 December 2026, merged at `64cb735`: v0.3 speech increment adding opt-in faster-whisper speech recognition on the CyberPower PC via `MIKU_WHISPER_URL` in `server/server.js` (off by default, same-origin only, no stored or logged audio/transcripts) and opt-in "Confirm what Miku heard before sending" with Send, Edit, Try again, and Cancel buttons and no timeout. Service worker cache bumped to `miku-v0.2.1-4`.
+- Pull request 32, 20 December 2026, merged at `68b2e59`: v0.3 second increment adding opt-in Wake-on-LAN for the CyberPower PC via `server/server.js` (off by default, same-origin POST with Origin check, Settings button and typed "wake the cyberpower pc" command). CSP, Android no-INTERNET rule, and Flatpak sandbox are unchanged. Service worker cache bumped to `miku-v0.2.1-5`.
+
+Pull requests 28, 31, and 32 are on the website and the staging mirror. They are not in a released download yet. No new Android APK includes them; the newest release is still v0.2.1-alpha.
 
 The root `package.json`, `mobile/package.json`, and `desktop/src-tauri/tauri.conf.json` say version `0.2.1-alpha`.
 
 ## Public sites
 
-Checked on 18 December 2026:
+Checked on 20 December 2026:
 
-- <https://bowiemoonenttv.github.io/miku-home/> served `sw.js` cache `miku-v0.2.1-2`.
-- <https://miku-home.vercel.app/> served `sw.js` cache `miku-v0.2.1-2`.
+- <https://bowiemoonenttv.github.io/miku-home/> served `sw.js` cache `miku-v0.2.1-5`.
+- <https://miku-home.vercel.app/> served `sw.js` cache `miku-v0.2.1-5`.
 
-Both match the cache name on main after pull request 28.
+Both match the cache name on main after pull request 32.
 
 ## One README sentence disagrees with the code
 

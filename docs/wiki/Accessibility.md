@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 ---
 
 # Accessibility
@@ -90,7 +90,7 @@ The speaking-speed slider can be changed from the keyboard. The end-to-end test 
 
 ## Home Assistant and local AI messages
 
-When Home Assistant or the local AI on the CyberPower PC is on, every result and error is written in the captions and sent once to the screen reader and braille display. Waiting, asleep, slow, and fallback states for the CyberPower PC are announced once each, not repeated. If the CyberPower PC cannot answer, Miku says why and answers on this device. In screen reader mode, Miku's voice and the Piper voice stay silent. Typing always works. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
+When Home Assistant, the local AI (Ollama), faster-whisper speech recognition, or Wake-on-LAN on the CyberPower PC is on, every result and error is written in the captions and sent once to the screen reader and braille display. Waiting, waking, asleep, slow, timeout, and fallback states for the CyberPower PC are announced once each, not repeated. Wake-on-LAN also works by typing "wake the cyberpower pc" when its opt-in setting is on. If the CyberPower PC cannot answer, Miku says why and answers on this device. In screen reader mode, Miku's voice and the Piper voice stay silent. Typing always works. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
 
 These messages are tested automatically against mock servers. They are Not yet verified with a real screen reader, braille display, Home Assistant, or CyberPower PC.
 
@@ -114,6 +114,15 @@ The Android build on main adds the normal VIBRATE permission so the vibrations c
 
 These features passed unit, end-to-end with axe, and pa11y automated tests. They are Not yet verified with real Android vibration, a real switch, a real eye tracker, Orca, TalkBack, or braille.
 
+## Speech-impediment confirm-and-retry and faster-whisper
+
+Pull request 31, merged on 20 December 2026 and live on the website and staging mirror (not yet in a released download), adds two optional speech features, both off by default:
+
+- **Confirm what Miku heard before sending.** After speech recognition, Miku pauses, captions and announces what she heard, and waits with large Send, Edit, Try again, and Cancel buttons and no timeout. Typing is unchanged.
+- **Local speech recognition on the CyberPower PC (faster-whisper).** When turned on and started with `MIKU_WHISPER_URL` on the local server, audio goes only to your own CyberPower PC with no stored or logged audio or transcripts. If the CyberPower PC is asleep, slow, or not set up, Miku says so once and falls back to on-device speech recognition or typing. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]] and [[Settings|Settings]].
+
+These features passed automated unit, end-to-end with axe, and pa11y tests against a mock faster-whisper server. They are Not yet verified on the real CyberPower PC, with Orca or braille, or with Bowie's own speech.
+
 ## Reduced motion and the avatar
 
 The avatar checkbox is off unless you turn it on. The stage is `aria-hidden`. Its state is also written as plain text, such as "Avatar: resting.", "Avatar: listening.", "Avatar: thinking.", and "Avatar: talking." That text is not a live region.
@@ -122,8 +131,8 @@ With reduced motion, the end-to-end test checks that the avatar can stay on, tha
 
 ## Automated checks
 
-`npm test` runs html-validate, unit tests, end-to-end scripts, and pa11y. The end-to-end scripts run axe-core for WCAG 2.2 AA and best practice, and fail if the page requests another origin. They include a mock Home Assistant and a mock Ollama server. pa11y runs HTML_CodeSniffer and axe at WCAG2AA on the main page, the privacy page, and the status page.
+`npm test` runs html-validate, unit tests, end-to-end scripts, and pa11y. The end-to-end scripts run axe-core for WCAG 2.2 AA and best practice, and fail if the page requests another origin. They include mock servers for Home Assistant, Ollama, faster-whisper, and Wake-on-LAN. pa11y runs HTML_CodeSniffer and axe at WCAG2AA on the main page, the privacy page, and the status page.
 
 Inside the app, "Run accessibility check on this page" loads the vendored axe-core and reports either "No automatic accessibility issues found" plus a pass count, or a count of issue types and their ids. That button runs on your device.
 
-On 18 December 2026, the Accessibility and privacy tests workflow on main commit `4c01249` (the merge of pull request 29) finished with success. That run covered v0.2.1-alpha and pull request 28. Automated checks cannot prove accessibility. See [[Tests-and-Status|Tests and status]].
+On 20 December 2026, the Accessibility and privacy tests workflow on main commit `68b2e59` (the merge of pull request 32) finished with success. That run covered v0.2.1-alpha and pull requests 28, 31, and 32. Automated checks cannot prove accessibility. See [[Tests-and-Status|Tests and status]].

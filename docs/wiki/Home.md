@@ -1,6 +1,6 @@
 ---
 title: Miku Home
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 ---
 
 # Miku Home
@@ -17,7 +17,7 @@ Open the page, type, or press Speak. Miku answers with captions. After the first
 
 On the first visit, the app asks once: "Do you use a screen reader?" with Yes, No, and Decide later. See [[Getting-Started|Getting started]].
 
-Optional pieces stay off until you turn them on and point them at a server you run yourself. Those pieces are Home Assistant (with its Piper voice and Cast speakers) and the local AI (Ollama) on the CyberPower PC. The avatar is also off by default. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]] and [[Settings|Settings]].
+Optional pieces stay off until you turn them on and point them at a server you run yourself. Those pieces are Home Assistant (with its Piper voice and Cast speakers), the local AI (Ollama) on the CyberPower PC, faster-whisper local speech recognition on the CyberPower PC, confirm-before-send for speech, and Wake-on-LAN for the CyberPower PC. The avatar is also off by default. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]] and [[Settings|Settings]].
 
 ## Start here
 
@@ -53,7 +53,7 @@ v0.2.1-alpha fixes four issues that BowieMoonen's Android phone test found on 18
 
 v0.2.1-alpha also includes the earlier changes that were on main: the opt-in local AI relay for the CyberPower PC (off by default). It was checked by automated tests only. A re-test on a real Android phone, with Orca, braille, and TalkBack, is still pending.
 
-Main has moved on since that release. Pull request 28 (18 December 2026) adds opt-in Morse code vibration replies, haptic status alerts, a visual "New reply" alert, and the ALS & Switch Access Helper. These are live on the website and the staging mirror, but they are not in a released download yet. No new Android APK includes pull request 28. Pull request 29 (18 December 2026) records this status in the roadmap and adds a planned 5-to-10-year vision. See [[Settings|Settings]] and [[Accessibility|Accessibility]].
+Main has moved on since that release. Pull request 28 (18 December 2026) adds opt-in Morse code vibration replies, haptic status alerts, a visual "New reply" alert, and the ALS & Switch Access Helper. Pull request 29 (18 December 2026) records this status in the roadmap and adds a planned 5-to-10-year vision. Pull request 31 (20 December 2026) adds opt-in faster-whisper speech recognition on the CyberPower PC (through the local server relay, off by default) and opt-in "Confirm what Miku heard before sending" with Send, Edit, Try again, and Cancel buttons. Pull request 32 (20 December 2026) adds opt-in Wake-on-LAN for the CyberPower PC (via a button in Settings or typing "wake the cyberpower pc", off by default). These changes are live on the website and the staging mirror (`miku-v0.2.1-5`), but they are not in a released download yet. No new Android APK includes pull requests 28, 31, or 32. See [[Settings|Settings]], [[Accessibility|Accessibility]], and [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]].
 
 Earlier prereleases are [v0.2.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha), [v0.1.1-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.1-beta) and [v0.1.0-beta](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.1.0-beta). The changes are listed in [CHANGELOG.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/CHANGELOG.md), and the plan is in [ROADMAP.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/ROADMAP.md).
 
@@ -67,6 +67,6 @@ Automated tests pass, but none of these have been confirmed on real devices or w
 - VoiceOver on an iPhone, and a braille display.
 - Windows, macOS, AppImage, and Flatpak on real computers.
 - A real Home Assistant and a real Cast or Google Home speaker.
-- The local AI on the real CyberPower PC.
+- The local AI (Ollama), faster-whisper speech recognition, and Wake-on-LAN on the real CyberPower PC, and speech recognition accuracy with Bowie's own speech.
 
 Details are on [[Tests-and-Status|Tests and status]].
