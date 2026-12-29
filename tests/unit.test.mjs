@@ -435,6 +435,10 @@ test("versionCode: 0.2.1-alpha maps to 20110", () => {
   assert.equal(versionCode("0.2.1-alpha"), 20110);
 });
 
+test("versionCode: 0.3.0-alpha maps to 30010", () => {
+  assert.equal(versionCode("0.3.0-alpha"), 30010);
+});
+
 // ---- Wake-on-LAN for the CyberPower PC (server/server.js and app/js/ai.js) against a mock UDP listener ----
 import { wolPacket, wolTarget } from "../server/server.js";
 import { createMockWol, isMagicPacket } from "./mock-wol.mjs";

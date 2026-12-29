@@ -231,7 +231,7 @@ async function say(page, text) { await page.fill("#text-input", text); await pag
 // 10. Service worker never caches the wake route.
 {
   const sw = await (await fetch(wakeBase + "sw.js")).text();
-  check("Wake: service worker skips wol/ and the cache name was bumped", /\/wol\//.test(sw) && /miku-v0\.2\.1-5/.test(sw));
+  check("Wake: service worker skips wol/ and the cache name was bumped", /\/wol\//.test(sw) && /miku-v0\.3\.0-1/.test(sw));
 }
 
 check("Wake: no console errors", consoleErrors.length === 0, consoleErrors.join(" | ").slice(0, 400));
