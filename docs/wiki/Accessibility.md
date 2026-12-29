@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-29
 ---
 
 # Accessibility
@@ -69,7 +69,7 @@ The app does not talk to a braille display directly. The code comment says a bra
 
 A test with a real braille display is Not yet verified. The changelog calls the missing announcement "BUG-01" and says the current source sends the reply anyway.
 
-One sentence in the README feature list still says replies are announced to screen readers only when Miku's voice is not speaking. The setting help, the later README paragraph, the changelog, and `app/js/app.js` say the reply is announced once even when the voice is on. The code is the one to trust.
+The README feature list, the setting help, the changelog, and `app/js/app.js` agree that every reply is sent to the screen reader and braille display once, even when Miku's voice is on.
 
 ## Keyboard
 
