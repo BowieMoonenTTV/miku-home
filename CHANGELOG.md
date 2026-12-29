@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0-alpha] - 2026-12-29 (prerelease, automated tests only)
+
 ### Added
 
 - Opt-in faster-whisper speech recognition on the CyberPower PC, off by default (v0.3 speech increment): Settings has "Local speech recognition on the CyberPower PC (faster-whisper, optional, off by default)" with an enable toggle, optional model and language, Save and "Check the CyberPower PC". It reaches faster-whisper only through the local Miku Home server started with `MIKU_WHISPER_URL`, so the security policy does not change. Checking, awake, listening, transcribing, sleeping, timeout and fallback states are captioned and announced once. If the CyberPower PC is asleep, slow or not set up, Miku says so and falls back to on-device speech recognition or typing. Tested only against a mock faster-whisper server; not yet tried on the real CyberPower PC, with Orca or braille, or with Bowie's own speech.
@@ -23,6 +25,12 @@
 - Tests: `tests/mock-wol.mjs` (a UDP listener on 127.0.0.1), 9 new unit tests and `tests/e2e-wake.mjs` (43 checks, including the opt-in and the typed command). The mock Ollama can now be asleep.
 - Local AI on the CyberPower PC, off by default (v0.3, first increment): Settings has "Local AI on the CyberPower PC" with a model name, Save and "Check the CyberPower PC". It reaches Ollama only through the local Miku Home server started with `MIKU_OLLAMA_URL`, so the security policy does not change. Checking, waiting, awake, asleep and fallback states are captioned and announced once. If the CyberPower PC is asleep, slow or not set up, Miku says so and answers on this device. Tested only against a mock Ollama server; not yet tried on the real CyberPower PC or with Orca or braille.
 - `server/server.js` local AI relay: forwards only `GET api/tags`, `POST api/generate` and `POST api/chat` to the one Ollama address, passes no cookies or authorization, turns streaming off, limits request size, and answers "sleeping" (503) or "timeout" (504) instead of failing. Service worker cache bumped to `miku-v0.2.0-3`.
+
+### Maintenance
+
+- Updated development and build dependencies in the root and mobile lockfiles to address security advisories.
+- Corrected the README and accessibility wiki: every reply is sent to screen readers and braille displays once, even when Miku's voice is on.
+- Service worker cache bumped to `miku-v0.3.0-1`; Android versionCode is `30010`.
 
 ## [0.2.1-alpha] - 2026-12-18 (prerelease, Android phone hotfix, automated tests only — awaiting re-test on real Android phone, Orca, braille, TalkBack, Home Assistant and CyberPower PC)
 

@@ -42,6 +42,11 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.0-alpha" date="2026-12-29" type="development">
+      <description>
+        <p>Optional vibration, Morse code and switch access features, optional confirmation of speech, optional local speech recognition and Wake-on-LAN. Tested with automated checks only.</p>
+      </description>
+    </release>
     <release version="0.2.1-alpha" date="2026-12-18" type="development">
       <description>
         <p>Android voice hotfix (fallback to available/system voices), proactive local-only launch greeting, tighter offline date/weather/news replies, and hands-free silence auto-stop with Web Audio start/stop chimes.</p>
