@@ -1,6 +1,6 @@
 ---
 title: Privacy and local only
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-30
 ---
 
 # Privacy and local only
@@ -40,7 +40,7 @@ The in-app support link opens `SUPPORT.md` on GitHub only when you choose it. `S
 
 If you turn on Home Assistant and save a token, what you say or type is sent to your own Home Assistant. If you turn on the local AI, it is sent to the Ollama model on your CyberPower PC. If you turn on faster-whisper, a recording of what you say is sent to that speech server on your CyberPower PC. These go through the Miku Home server on your home network or Tailscale, which passes on only a short list of requests, stores nothing, and refuses requests from other websites. The privacy page says those servers are yours. With these settings off, as shipped, those requests are not made.
 
-The Android app has no INTERNET permission and the Flatpak has no network, so neither can reach these servers. On main, pull request 28 adds the normal VIBRATE permission to the Android build so the opt-in vibrations can work. INTERNET stays removed.
+The Android app has no INTERNET permission and the Flatpak has no network, so neither can reach these servers. Pull request 28 adds the normal VIBRATE permission to the Android build so the opt-in vibrations can work. INTERNET stays removed. The v0.3.0-alpha APK includes the vibration permission.
 
 If you rebuild the Content Security Policy with your own server addresses (`npm run csp` with `MIKU_CONNECT` set), `docs/vercel.md` says not to deploy that build to the public mirror.
 
@@ -48,16 +48,16 @@ If you rebuild the Content Security Policy with your own server addresses (`npm 
 
 If you open a hosted copy, that host serves the files and may keep its own server logs, such as an IP address and a time, under its own policy. `PRIVACY.md` names GitHub Pages and a preview host. After the first load, the app can work offline. To avoid a host, run it yourself. See [[Building-from-Source|Building from source]].
 
-Checked on 18 December 2026:
+Checked on 30 December 2026:
 
-- The staging mirror at <https://miku-home.vercel.app/> served service worker cache `miku-v0.2.1-2`, the same as main, and sent Content-Security-Policy (with `connect-src 'self'` and `frame-ancestors 'none'`), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, and Cross-Origin-Opener-Policy.
-- GitHub Pages at <https://bowiemoonenttv.github.io/miku-home/> served the same cache `miku-v0.2.1-2`. GitHub Pages cannot send custom headers, so that copy relies on the Content-Security-Policy meta tag in the page, as `docs/vercel.md` says.
+- The staging mirror at <https://miku-home.vercel.app/> served service worker cache `miku-v0.3.0-1`, the same as main, and sent Content-Security-Policy (with `connect-src 'self'` and `frame-ancestors 'none'`), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, and Cross-Origin-Opener-Policy.
+- GitHub Pages at <https://bowiemoonenttv.github.io/miku-home/> served the same cache `miku-v0.3.0-1`. GitHub Pages cannot send custom headers, so that copy relies on the Content-Security-Policy meta tag in the page, as `docs/vercel.md` says.
 
 The local server and `app/vercel.json` set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self), camera=(), geolocation=()`, and `Cross-Origin-Opener-Policy: same-origin`. The Vercel file also sets `X-Frame-Options: DENY` and adds `frame-ancestors 'none'` to the policy. A unit test checks that the Vercel policy matches the meta tag plus `frame-ancestors 'none'`.
 
 ## Android backup
 
-The Android source turns backup off (`allowBackup=false` and related extraction rules). A Home Assistant token stored in the app is not copied to Google's cloud backup or to a new phone. The v0.2.1-alpha, v0.2.0-alpha, and v0.1.1-beta APKs are built from source with this change. The v0.1.0-beta APK predates it.
+The Android source turns backup off (`allowBackup=false` and related extraction rules). A Home Assistant token stored in the app is not copied to Google's cloud backup or to a new phone. The v0.3.0-alpha, v0.2.1-alpha, v0.2.0-alpha, and v0.1.1-beta APKs are built from source with this change. The v0.1.0-beta APK predates it.
 
 ## Children
 

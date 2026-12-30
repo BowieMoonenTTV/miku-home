@@ -1,6 +1,6 @@
 ---
 title: Local AI and Home Assistant
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-30
 ---
 
 # Local AI and Home Assistant
@@ -33,7 +33,7 @@ More detail: [docs/addons/home-assistant.md](https://github.com/BowieMoonenTTV/m
 
 ## Local AI on the CyberPower PC (v0.3, first step, on main since 18 December 2026)
 
-This is merged on main and live on the website and staging mirror. It is also included in the v0.2.1-alpha release of 18 December 2026, which was built from main after this change.
+This is merged on main and live on the website and staging mirror. It is included in the v0.2.1-alpha release of 18 December 2026 and in the v0.3.0-alpha prerelease of 29 December 2026.
 
 1. Start the Miku Home server with the CyberPower PC's Ollama address. You can set `MIKU_HA_URL` in the same command:
 
@@ -69,7 +69,7 @@ Optional: `MIKU_WOL_BROADCAST` (default `255.255.255.255`) and `MIKU_WOL_PORT` (
 
 In Settings, tick "Allow waking the CyberPower PC with Wake-on-LAN (optional, off by default)". Then press "Wake the CyberPower PC", or type "wake the cyberpower pc". While the opt-in is off, both send nothing and Miku says "Wake-on-LAN is off." Miku checks whether it is already awake, sends one wake signal, then checks for up to 90 seconds. Each state is captioned and announced once: sent, still waiting, awake, already awake, too soon (one signal every 10 seconds at most), not set up, or gave up. The button is never disabled, and typing always works. If the CyberPower PC doesn't wake, Miku keeps answering on this device.
 
-Still to come in v0.3: wake from Home Assistant, and setup on the real CyberPower PC. Wake-on-LAN has been tested only against a mock listener, not a real CyberPower PC.
+Wake-on-LAN is in the v0.3.0-alpha prerelease, off by default. Still to come: wake from Home Assistant, and setup on the real CyberPower PC. Wake-on-LAN has been tested only against a mock listener, not a real CyberPower PC.
 
 More detail: [docs/addons/llm.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/addons/llm.md).
 
@@ -94,7 +94,7 @@ What Miku tells you, captioned and announced once:
 - Listening and transcribing, while a recording is sent.
 - Asleep or off, too slow, or not set up: Miku says so and falls back to on-device speech recognition or typing.
 
-Still to come in v0.3: setup on the real CyberPower PC.
+Faster-whisper is in the v0.3.0-alpha prerelease, off by default. Still to come: setup on the real CyberPower PC.
 
 More detail: [docs/addons/speech-servers.md](https://github.com/BowieMoonenTTV/miku-home/blob/main/docs/addons/speech-servers.md).
 

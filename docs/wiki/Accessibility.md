@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-last_reviewed: 2026-12-29
+last_reviewed: 2026-12-30
 ---
 
 # Accessibility
@@ -57,7 +57,7 @@ NVDA is named in the README and in `CONTRIBUTING.md` as a screen reader you can 
 
 TalkBack is the Android example. The README and the v0.1.0-beta release notes say the APK has not been tested on a phone or with TalkBack. Not yet verified.
 
-The v0.1.0-beta APK does not speak replies itself, because that build predates Android text-to-speech. Captions are still in the live region. Current source, including the v0.2.0-alpha and v0.2.1-alpha releases, speaks through Android's on-device text-to-speech at the saved speed. The end-to-end test checks that path with a fake Android bridge, not on a phone. BowieMoonen's Android phone test on 18 December 2026 found Miku silent, with "No on-device voice found: captions only". v0.2.1-alpha fixes that by falling back to the available voices or the device's default voice when Android reports no local voice. The v0.2.1-alpha APK is the newest on the release page. The fix has passed automated tests only; a re-test on a phone is Not yet verified.
+The v0.1.0-beta APK does not speak replies itself, because that build predates Android text-to-speech. Captions are still in the live region. Current source, including the v0.2.0-alpha, v0.2.1-alpha, and v0.3.0-alpha releases, speaks through Android's on-device text-to-speech at the saved speed. The end-to-end test checks that path with a fake Android bridge, not on a phone. BowieMoonen's Android phone test on 18 December 2026 found Miku silent, with "No on-device voice found: captions only". v0.2.1-alpha fixes that by falling back to the available voices or the device's default voice when Android reports no local voice. The v0.3.0-alpha APK is the newest on the release page. The fix has passed automated tests only; a re-test on a phone is Not yet verified.
 
 ### VoiceOver
 
@@ -102,7 +102,7 @@ These changes came from BowieMoonen's Android phone test on 18 December 2026. Th
 
 ## Vibration, visual alerts, and switch access
 
-Pull request 28, merged on 18 December 2026 and live on the website and staging mirror, adds optional accessibility features. All are off by default and stay on this device. None of them is in a released download yet.
+Pull request 28, merged on 18 December 2026, adds optional accessibility features. All are off by default and stay on this device. They are in the v0.3.0-alpha prerelease and on the website and staging mirror.
 
 - **Morse code vibration replies.** Replies also vibrate in International Morse code, at Slow, Medium, or Fast speed, with Test and Stop buttons.
 - **Haptic status alerts.** Different short vibrations for listening started, reply ready, and error or attention.
@@ -110,13 +110,13 @@ Pull request 28, merged on 18 December 2026 and live on the website and staging 
 - **ALS & Switch Access Helper.** Nine built-in quick phrases and custom phrases saved on the device, single-switch auto-scan, eye-gaze dwell click, a tremor guard for accidental repeat taps, and extra-spaced large buttons. Nothing in the helper closes or expires on a timer.
 - The caption list can now be reached with the keyboard when it scrolls.
 
-The Android build on main adds the normal VIBRATE permission so the vibrations can work in the Android app. INTERNET stays removed.
+The Android build adds the normal VIBRATE permission so the vibrations can work in the Android app. INTERNET stays removed. The v0.3.0-alpha release notes say the APK requests vibration permission.
 
 These features passed unit, end-to-end with axe, and pa11y automated tests. They are Not yet verified with real Android vibration, a real switch, a real eye tracker, Orca, TalkBack, or braille.
 
 ## Speech-impediment confirm-and-retry and faster-whisper
 
-Pull request 31, merged on 20 December 2026 and live on the website and staging mirror (not yet in a released download), adds two optional speech features, both off by default:
+Pull request 31, merged on 20 December 2026, adds two optional speech features, both off by default. They are in the v0.3.0-alpha prerelease and on the website and staging mirror:
 
 - **Confirm what Miku heard before sending.** After speech recognition, Miku pauses, captions and announces what she heard, and waits with large Send, Edit, Try again, and Cancel buttons and no timeout. Typing is unchanged.
 - **Local speech recognition on the CyberPower PC (faster-whisper).** When turned on and started with `MIKU_WHISPER_URL` on the local server, audio goes only to your own CyberPower PC with no stored or logged audio or transcripts. If the CyberPower PC is asleep, slow, or not set up, Miku says so once and falls back to on-device speech recognition or typing. See [[Local-AI-and-Home-Assistant|Local AI and Home Assistant]] and [[Settings|Settings]].
@@ -135,4 +135,4 @@ With reduced motion, the end-to-end test checks that the avatar can stay on, tha
 
 Inside the app, "Run accessibility check on this page" loads the vendored axe-core and reports either "No automatic accessibility issues found" plus a pass count, or a count of issue types and their ids. That button runs on your device.
 
-On 20 December 2026, the Accessibility and privacy tests workflow on main commit `68b2e59` (the merge of pull request 32) finished with success. That run covered v0.2.1-alpha and pull requests 28, 31, and 32. Automated checks cannot prove accessibility. See [[Tests-and-Status|Tests and status]].
+On 29 December 2026, the Accessibility and privacy tests workflow on main commit `439edc0` (the merge of pull request 37) finished with success. That run covered v0.3.0-alpha. Automated checks cannot prove accessibility. See [[Tests-and-Status|Tests and status]].

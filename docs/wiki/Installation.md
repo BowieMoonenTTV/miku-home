@@ -1,13 +1,13 @@
 ---
 title: Installation
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-30
 ---
 
 # Installation
 
 Short install steps for each platform. Download links, checksums, and the older releases are on [[Download-and-Install|Download and install]].
 
-The newest release is [v0.2.1-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.1-alpha), a prerelease published on 18 December 2026. None of these files has been tested yet on a real phone or computer, or with Orca, TalkBack, VoiceOver, or braille. The fixes in v0.2.1-alpha came from BowieMoonen's Android test on 18 December 2026 and have passed automated tests only so far. Pull request 28 (Morse vibration, alerts, and the ALS & Switch Access Helper) is on the website and the staging mirror, but not in any download yet.
+The newest release is [v0.3.0-alpha](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.3.0-alpha), a prerelease published on 29 December 2026. It is marked as a prerelease, not as the latest stable release. None of these files has been tested yet on a real phone or computer, or with Orca, TalkBack, VoiceOver, or braille. The optional Morse vibration, alerts, ALS & Switch Access Helper, faster-whisper, confirm-before-send, and Wake-on-LAN features are in this release and stay off until you turn them on.
 
 ## Web app (recommended, free)
 
@@ -17,11 +17,11 @@ The optional Home Assistant and local AI features only work when you open the ap
 
 ## Android APK
 
-Download `miku-home-0.2.1-alpha.apk` from the [v0.2.1-alpha release](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.1-alpha), allow your browser to install unknown apps, and open the file. Allow the microphone when asked. The app has no INTERNET permission and backup is off, so it works offline and cannot reach Home Assistant or the CyberPower PC.
+Download `miku-home-0.3.0-alpha.apk` from the [v0.3.0-alpha release](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.3.0-alpha), allow your browser to install unknown apps, and open the file. Allow the microphone when asked. The app has no INTERNET permission and backup is off, so it works offline and cannot reach Home Assistant or the CyberPower PC. The release notes say it also requests vibration permission.
 
 ## Linux Flatpak
 
-The v0.2.1-alpha release has no Flatpak file. Download `miku-home-0.2.0-alpha.flatpak` from the [v0.2.0-alpha release](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha) and run `flatpak install --user miku-home-0.2.0-alpha.flatpak`. The sandbox has no network, on purpose. It is not on Flathub.
+The v0.3.0-alpha release has no Flatpak file. Download `miku-home-0.2.0-alpha.flatpak` from the [v0.2.0-alpha release](https://github.com/BowieMoonenTTV/miku-home/releases/tag/v0.2.0-alpha) and run `flatpak install --user miku-home-0.2.0-alpha.flatpak`. The sandbox has no network, on purpose. It is not on Flathub.
 
 ## Windows, macOS, Linux desktop (Tauri)
 
