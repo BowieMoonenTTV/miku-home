@@ -1,6 +1,6 @@
 ---
 title: Settings
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-30
 ---
 
 # Settings
@@ -31,7 +31,7 @@ On Android builds from current source, the same speed is passed to Android's tex
 
 ## Vibration and visual alerts
 
-Pull request 28, merged on 18 December 2026, adds a disclosure labelled "Vibration and visual alerts (optional, off by default)". It is live on the website and the staging mirror. It is not in a released download yet; the newest release, v0.2.1-alpha, came before it.
+Pull request 28, merged on 18 December 2026, adds a disclosure labelled "Vibration and visual alerts (optional, off by default)". It is in the v0.3.0-alpha prerelease and on the website and the staging mirror.
 
 - **Vibrate replies in Morse code.** Off by default. Each Miku reply is also sent as International Morse code vibrations: a short buzz is a dot and a longer buzz is a dash. Long replies vibrate only their first 120 characters.
 - **Morse code speed.** "Slow (120 ms dot)", "Medium (80 ms dot, default)", or "Fast (55 ms dot)".
@@ -44,7 +44,7 @@ Captions, voice, and screen reader announcements keep working as usual.
 
 ## ALS & Switch Access Helper
 
-The checkbox "ALS & Switch Access Helper" is off by default. It was added in pull request 28 and is not in a released download yet. When it is on, a section "ALS & Switch Access Helper" appears with a "Quick phrases" board. The nine built-in phrases are Yes, No, Help, Water, Pain / Uncomfortable, Tired, Lights, What time is it?, and Repeat that.
+The checkbox "ALS & Switch Access Helper" is off by default. It was added in pull request 28 and is in the v0.3.0-alpha prerelease. When it is on, a section "ALS & Switch Access Helper" appears with a "Quick phrases" board. The nine built-in phrases are Yes, No, Help, Water, Pain / Uncomfortable, Tired, Lights, What time is it?, and Repeat that.
 
 Under "Your own phrases", the field "New phrase" and the button "Add phrase" save your own phrases on this device only, up to 30. Each custom phrase has a Remove button. The help says: Saved only on this device. Press Enter or Add phrase.
 
